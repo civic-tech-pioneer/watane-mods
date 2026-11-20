@@ -59,4 +59,5 @@ if ! gh api "repos/$REPO/rulesets" --jq '.[].name' | grep -qx 'main: CI green be
    "required_status_checks": [{"context": "gate", "integration_id": 15368}]}}]}
 RULES
 fi
-echo "adopted $P ($REPO): edit factory/config.toml (spec, gate, boundaries), then commit and push"
+echo "adopted $P ($REPO): edit factory/config.toml (spec, gate, boundaries), then commit and push."
+echo "For local foremen, the human runs \`claude\` once in $P and accepts the trust prompt."
