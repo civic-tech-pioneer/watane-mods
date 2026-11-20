@@ -34,7 +34,8 @@ milestone or slice added to the specs or `PLAN.md` while you run: re-read the vi
 gets a design slice first. A draft spec is not yet a contract: its open points go to the human
 (section 4) before a build slice depends on them.
 
-You alone edit `$P/factory/PLAN.md`, on `main`. After every commit on `main`, `git -C "$P" push
+You alone edit `$P/factory/PLAN.md`, on `main`. Commit it by path (`git -C "$P" commit
+factory/PLAN.md -m ...`), never `-a` or `add -A`: another session may have edits in that checkout. After every commit on `main`, `git -C "$P" push
 origin main`: cloud foremen start from `origin/main`.
 
 ## 1. The loop
