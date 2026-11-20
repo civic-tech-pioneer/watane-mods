@@ -56,7 +56,8 @@ needs, thinly. In `PLAN.md` a sketch holds:
 - the story, and 2 to 5 outcomes that a user-sim can check on the real programs;
 - what it touches (`Touches`: folders and files), and the interfaces it creates or changes;
 - what it may fake or stub, and what it leaves out;
-- for a fix or a flake: what it protects (*guard*, *core* or *polish*).
+- for a fix or a flake: what it protects (*guard*, *core* or *polish*);
+- `PO arms` when it changes a page or UI that has a design: its PR waits for your comparison.
 
 A story that needs another project too (a mod and the host part it needs in watane) becomes one
 slice per project, with the interface between them written the same in both sketches. Hand out
@@ -129,6 +130,8 @@ Slices merge themselves through their PR. You check, unblock and record.
    a boundary (check the `boundaries` section's files against `gh pr diff <n> --name-only`
    yourself). If either fails: `gh pr merge <n> --disable-auto`, and send the foreman what is
    missing. `no PR: ...`: open it and arm it (`gh pr create ...`, `gh pr merge <n> --auto --rebase`).
+   `PO arms`: compare the slice's pages with their design side by side (screenshots of both); each
+   difference is a rule of the spec, just as good, or it goes back as a fix. Then arm it.
 2. A local foreman watches its own PR and sends `MERGED <id>`. For a cloud one, run
    `gh pr checks <n> --watch --fail-fast` in the background yourself. On red: rerun the failed jobs
    once if the test passed in the slice's own runs; red again, or red in a build or lint step,
