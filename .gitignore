@@ -1,0 +1,5 @@
+# Each mod at the top level is its own git repository with its own remote.
+/*/
+!/.claude-plugin/
+!/factory/
+.DS_Store

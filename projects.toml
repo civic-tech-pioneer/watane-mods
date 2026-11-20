@@ -1,0 +1,12 @@
+# The projects the collection's product owner can route to. path is relative to this folder.
+[watane]
+path = "../watane"
+remote = "https://github.com/civic-tech-pioneer/watane"
+
+[blog-based]
+path = "blog-based"
+remote = "https://github.com/civic-tech-pioneer/blog-based"
+
+[agentic-harness]
+path = "agentic-harness"
+remote = "https://github.com/civic-tech-pioneer/agentic-harness"
