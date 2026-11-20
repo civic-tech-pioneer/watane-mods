@@ -24,6 +24,8 @@ Kept by the product owner (`/po`). The factory's process: `.claude/factory/READM
 
 ## Deputy decisions
 
+## Human answers
+
 ## Waiting on the human
 
 ## Friction

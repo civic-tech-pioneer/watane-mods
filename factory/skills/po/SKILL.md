@@ -27,7 +27,8 @@ Read before you plan: `$P/factory/config.toml`, `$P/.claude/factory/README.md` (
 files of the config's `spec` list in order, and `$P/factory/PLAN.md`.
 
 **The chain.** The config's `spec` list is the priority of truth, highest first (why > what >
-how), then code. The order of work is the vision's steps in their order, plus every step,
+how), then code. The order of work is the vision's steps in their order (or the build plan the
+chain names, when the vision has no steps), plus every step,
 milestone or slice added to the specs or `PLAN.md` while you run: re-read the vision and
 `PLAN.md` after each delivery and fold in what is new, in its place. A step that needs a design
 gets a design slice first. A draft spec is not yet a contract: its open points go to the human
@@ -115,7 +116,9 @@ open, and escalate in parallel. Never let a foreman wait idle on the human.
 
 When you decide: the foreman edits the spec that owns the fact, and you add one line under
 `Deputy decisions` in `PLAN.md` (the human may veto). When you escalate: add it under `Waiting on
-the human` and go on; use `AskUserQuestion` only on a turn the human's own message started.
+the human` and go on. Use `AskUserQuestion` only while the human is at the keyboard: on a
+turn their own message started, or one they started this session with. Never when they said they
+are away. An answer they give goes under `Human answers` in `PLAN.md`.
 Either way: one question, its options, your recommendation, and the cost to undo each.
 
 ## 5. Accept a delivery
