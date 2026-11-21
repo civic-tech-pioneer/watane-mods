@@ -66,6 +66,16 @@ slice per project, with the interface between them written the same in both sket
 the provider's slice first; the other waits until it merged, or its sketch says how it fakes the
 provider meanwhile (`README`, "Slices that span projects").
 
+Size: every slice pays a fixed cost (a foreman, a user-sim, your hand-out and acceptance), so
+small slices cost the most per line. Aim for 3 to 4 tasks and about 1,500 to 4,000 lines of code
+and tests: a whole journey step, or several stages of one. A sketch that would be one task joins
+the next sketch instead, unless it is a fix that guards `main` or unblocks a slice in flight.
+
+Small work that is no story (fixes, flakes, follow-ups, `Friction` items, test-cost cuts) waits
+under `Upkeep` in `PLAN.md`. When it adds up to about 3 tasks, or every few deliveries, it goes out
+as one upkeep slice: its outcomes are each item's check, not a story. A fix that guards `main` or
+unblocks a slice in flight does not wait.
+
 Keep it a sketch: the foreman writes the task briefs.
 
 ## 3. Hand out a slice
@@ -144,11 +154,38 @@ Slices merge themselves through their PR. You check, unblock and record.
    first, a small fix yourself, else a fix slice next.
 4. Stop a local foreman (`claude stop <id>`), remove its worktree and local branch. Mark the slice
    done in `PLAN.md` with one digest line (what a person can now do), its decisions and friction
-   lines, its suite times and its hours in flight. Commit and push.
+   lines, its suite times and its hours in flight. Move its sketch out of `PLAN.md` to the end of
+   `factory/DONE.md` (read it only when a question needs it): `PLAN.md` is read on every wake,
+   by you and by each foreman, and must not grow with history. Commit and push.
 5. Report to the human: one line per slice, project first, decisions first.
+6. Hand over if it is time (section 7).
 
 ## 6. Keep it lean
 
 - Changing the factory is the human's call: it lives in `<collection>/factory/`, never in a
   project's copy. Propose a change after the same friction line shows three times.
-- A slice that needed many implementer runs per task was cut too big: cut the next ones smaller.
+- A slice that needed many implementer runs per task usually met an unknown environment (a VM,
+  another OS, the network), not too much work: give the next slice of that kind a probe task first
+  that makes the environment work before any feature does. Do not cut slices smaller for it.
+- Agents you start yourself (research, surveys, exploring or reading code, probes) run on Sonnet:
+  `model: "sonnet"` on each `Agent` call, and on each `agent()` of a `Workflow`. Opus is for you
+  and the foreman's own agents, which name their model themselves.
+
+## 7. Hand over to a fresh PO
+
+Every wake re-reads your whole context, so a long-lived PO costs more per wake than a slice's
+work. After you accepted a delivery, hand over when you accepted three since you started, or
+your context is over 150k tokens (`get_usage`, where you have it):
+1. Write `## PO handover` at the top of `PLAN.md`: for each slice in flight, its id, local or
+   cloud, session or routine id, PR, and what you wait on (its watcher, CI, an answer); questions
+   you sent and their state; what you decided but did not yet write down. Commit and push.
+2. Start your successor as its own top-level background session, not with `start_session` (that
+   links it to you and wakes you on each of its turns). `<n>` is your own number (`po-<n>`), or 0:
+   `( cd "$P" && claude --bg -n po-<n+1> --model <config foreman_model> --permission-mode auto
+   "/po <project>: you take over from <your name>; read '## PO handover' in factory/PLAN.md first" )`.
+3. `SendMessage` each local foreman in flight: "report to the session named 'po-<n+1>' from now on".
+4. Stop your background watchers (`TaskStop`), tell the human in one line that the PO now runs as
+   `po-<n+1>` (`claude attach po-<n+1>`), and end your turn. Do nothing after that.
+
+Taking over: read `## PO handover`, start one watcher per slice in flight (section 3 and 5: `watch.sh`,
+`watch-cloud.sh` or `gh pr checks`), then delete the section, commit and push.
