@@ -18,7 +18,9 @@ project (`path`, relative to the collection, and `remote`). Pick, in this order:
 3. else ask the human which one, listing `projects.toml`.
 
 Call its root `P` and work there: `git -C "$P" ...`, scripts as `"$P"/.claude/factory/<script>`.
-A project without `factory/config.toml` is not adopted yet: offer
+A project may keep its own foreman, agents and scripts instead of the factory's copy (watane,
+for now): you only need its `factory/config.toml`, and its own `AGENTS.md` and factory README say
+how its slices are cut and checked. A project without `factory/config.toml` is not adopted yet: offer
 `<collection>/factory/bin/adopt.sh "$P" <owner/repo>`, and stop until it ran. When the human moves
 to another project, say which one you now work on, and keep the slices in flight elsewhere: each
 project's `PLAN.md` holds its own. Several projects may have slices in flight at once.
@@ -136,8 +138,9 @@ Slices merge themselves through their PR. You check, unblock and record.
    `gh pr checks <n> --watch --fail-fast` in the background yourself. On red: rerun the failed jobs
    once if the test passed in the slice's own runs; red again, or red in a build or lint step,
    starts a new routine "/foreman <id>, continue from branch slice/<id>; CI failed: <job, lines>".
-3. Once merged: `git -C "$P" pull --rebase origin main`. A red CI run on `main`: fix `main` first,
-   a small fix yourself, else a fix slice next.
+3. Once merged: `git -C "$P" pull --rebase origin main`; then, if the config has a `main_check`,
+   run it in `$P` in the background. A red CI run on `main`, or a failed `main_check`: fix `main`
+   first, a small fix yourself, else a fix slice next.
 4. Stop a local foreman (`claude stop <id>`), remove its worktree and local branch. Mark the slice
    done in `PLAN.md` with one digest line (what a person can now do), its decisions and friction
    lines, its suite times and its hours in flight. Commit and push.
