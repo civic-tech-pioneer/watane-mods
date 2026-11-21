@@ -19,6 +19,11 @@ worktree_prep = ""
 # The Anthropic cloud environment for cloud foremen.
 cloud_env = "env_01KZVAm2cjSpN4wbfAFeQNPD"
 
+# The Codex Cloud environment that cloud foremen's tasks are built in (scripts/codex-relay.sh).
+# Leave it out and cloud foremen implement with implementer_cloud. Create it with the legacy API
+# (openai/codex#50182): environments made in the web UI are not visible to the CLI.
+# codex_env = "<id>"
+
 # The model a local or cloud foreman runs on.
 foreman_model = "claude-opus-5-5"
 

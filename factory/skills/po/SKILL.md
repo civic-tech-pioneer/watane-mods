@@ -86,6 +86,10 @@ turn that another session's message started).
 
 **Cloud** is the default: it costs the Mac nothing and has no limit. A slice stays local when its
 `Touches` starts with a prefix in the config's `local_only`, or its outcomes need the Mac.
+Cloud foremen implement in Codex Cloud through the relay on the Mac. Before a cloud hand-out,
+when the config has `codex_env`, make sure it runs: `pgrep -f "codex-relay.sh $P"` or
+`CODEX_ENV=<config codex_env> nohup <collection>/factory/scripts/codex-relay.sh "$P" >> "$P/factory/runs/relay.log" 2>&1 &`
+(detached: it outlives you and your successor). Without it a foreman falls back to Sonnet after 10 minutes.
 Start it as a one-off routine (`RemoteTrigger`, action `create`, `clear_mcp_connections: true`):
 
 ```json

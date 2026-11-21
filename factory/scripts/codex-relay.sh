@@ -24,24 +24,31 @@ handle() {  # $1 branch, $2 sha of its IMPL commit
   git -C "$P" worktree add -q --detach "$W" "$SHA" || return
   [ -f "$W/factory/tasks/$TASK.md" ] || { finish "$W" "$B" "IMPLFAIL $TASK" "no brief factory/tasks/$TASK.md on $B"; return; }
   PROMPT=$(cat "$IMPL"; printf '\n\n# THE TASK\n\n'; cat "$W/factory/tasks/$TASK.md"
-           [ -n "$BODY" ] && printf '\n\n# RETURNED BY THE VALIDATOR: fix these, keep the rest\n\n%s\n' "$BODY")
+           [ -n "$BODY" ] && printf '\n\n# RETURNED BY THE VALIDATOR: fix these, keep the rest\n\n%s\n' "$BODY"
+           printf '\n\n# YOUR REPORT\n\nWrite your final report (the format above) to the file .codex-report.md at the repository root; nobody reads your chat.\n')
   log "$B $TASK: submitting"
   OUT=$(cd "$W" && codex cloud exec --env "$ENV" --branch "$B" "$PROMPT" 2>&1) || { finish "$W" "$B" "IMPLFAIL $TASK" "codex cloud exec: $OUT"; return; }
-  ID=$(grep -oE 'task_[A-Za-z0-9_]+' <<<"$OUT" | head -1); [ -n "$ID" ] || ID=$(tail -1 <<<"$OUT" | awk '{print $NF}')
+  ID=$(grep -oE 'task_[A-Za-z0-9_]+' <<<"$OUT" | head -1)  # exec prints the task's URL
+  [ -n "$ID" ] || { finish "$W" "$B" "IMPLFAIL $TASK" "no task id in: $OUT"; return; }
   echo "$ID" > "$S/$TASK.task"; log "$B $TASK: codex task $ID"
-  while :; do  # ponytail: status text is matched loosely; tighten once Codex documents a --json
-    ST=$(codex cloud status "$ID" 2>&1)
-    grep -qiE 'ready|complete|succeeded|finished' <<<"$ST" && break
-    grep -qiE 'error|failed|cancel' <<<"$ST" && { finish "$W" "$B" "IMPLFAIL $TASK" "codex task $ID: $ST"; return; }
-    sleep 60
+  git -C "$W" commit -q --allow-empty -m "IMPLSTART $TASK" -m "https://chatgpt.com/codex/tasks/$ID" &&
+    git -C "$W" push -q origin "HEAD:refs/heads/$B"  # tells the foreman the relay is alive
+  while :; do  # status: first line "[PENDING] <title>" (exit 1) until "[READY] ..." (exit 0)
+    ST=$(cd "$S" && codex cloud status "$ID" 2>&1)
+    case $(head -1 <<<"$ST") in
+      "[READY]"*) break ;;
+      "[PENDING]"*|"[RUNNING]"*|"[IN_PROGRESS]"*) sleep 60 ;;
+      *) finish "$W" "$B" "IMPLFAIL $TASK" "codex task $ID: $ST"; return ;;
+    esac
   done
   ( cd "$W" && codex cloud apply "$ID" ) > "$S/$TASK.apply" 2>&1 || { finish "$W" "$B" "IMPLFAIL $TASK" "apply $ID: $(tail -20 "$S/$TASK.apply")"; return; }
+  REPORT=$(cat "$W/.codex-report.md" 2>/dev/null || echo "no report file; see https://chatgpt.com/codex/tasks/$ID"); rm -f "$W/.codex-report.md" "$W/error.log"  # the CLI logs into its cwd, account id included
   git -C "$W" add -A && git -C "$W" commit -q -m "$TASK: Codex Cloud ($ID)" || true
-  finish "$W" "$B" "IMPLDONE $TASK" "$(codex cloud status "$ID" 2>&1 | tail -40)"
+  finish "$W" "$B" "IMPLDONE $TASK" "$REPORT"
 }
 
 finish() {  # $1 worktree, $2 branch, $3 subject, $4 body
-  git -C "$1" commit -q --allow-empty -m "$3" -m "$4"
+  rm -f "$1/error.log"; git -C "$1" commit -q --allow-empty -m "$3" -m "$4"
   git -C "$1" push -q origin "HEAD:refs/heads/$2" && log "$2: $3" || log "$2: push failed ($3)"
   git -C "$P" worktree remove --force "$1"
 }
