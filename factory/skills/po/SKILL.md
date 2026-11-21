@@ -96,11 +96,11 @@ question: ...", then watch again with the BLOCKED commit as the second argument.
 **Local:**
 ```bash
 git -C "$P" worktree add .claude/worktrees/<id> -b slice/<id> main
-cd "$P/.claude/worktrees/<id>" && <config worktree_prep, if any>
-claude --bg --model <config foreman_model> --permission-mode auto \
-  "/foreman <id> ... (the sketch's place in factory/PLAN.md, and: report to the session named '<your name>')"
+( cd "$P/.claude/worktrees/<id>" && <config worktree_prep, if any>
+  claude --bg --model <config foreman_model> --permission-mode auto \
+    "/foreman <id> ... (the sketch's place in factory/PLAN.md, and: report to the session named '<your name>')" )
 ```
-`<your name>` is the name `ListAgents` gives for you. Put the short id that `--bg` prints and the
+The subshell keeps your own working folder. `<your name>` is the name `ListAgents` gives for you. Put the short id that `--bg` prints and the
 full `sessionId` from `claude agents --json` on the slice's line. Run
 `"$P"/.claude/factory/watch.sh <sessionId>` with Bash `run_in_background`: it returns when the
 foreman exits or waits on a prompt. Never run `claude rm`, and never delete transcripts.
