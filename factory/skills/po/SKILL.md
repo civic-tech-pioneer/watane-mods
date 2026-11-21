@@ -90,7 +90,8 @@ Start it as a one-off routine (`RemoteTrigger`, action `create`, `clear_mcp_conn
 ```
 
 One source only: with two, the session starts outside the project. Put the routine id on the
-slice's line. Run `cd "$P" && .claude/factory/watch-cloud.sh <id>` with Bash `run_in_background`:
+slice's line. Run `cd "$P" && <collection>/factory/scripts/watch-cloud.sh <id>` with Bash
+`run_in_background` (the collection's copy, for every project: a project's own may be older):
 a cloud foreman reports with a pushed `DELIVERED <id>` or `BLOCKED <id>` commit. Answer a
 `BLOCKED` with a new routine: "/foreman <id>, continue from branch slice/<id>; the answer to your
 question: ...", then watch again with the BLOCKED commit as the second argument.
