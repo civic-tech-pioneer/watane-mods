@@ -19,10 +19,10 @@ worktree_prep = ""
 # The Anthropic cloud environment for cloud foremen.
 cloud_env = "env_01KZVAm2cjSpN4wbfAFeQNPD"
 
-# The Codex Cloud environment that cloud foremen's tasks are built in (scripts/codex-relay.sh).
-# Leave it out and cloud foremen implement with implementer_cloud. Create it with the legacy API
-# (openai/codex#50182): environments made in the web UI are not visible to the CLI.
-# codex_env = "<id>"
+# The Codex Cloud environment that Codex teams run in: its name in the environment picker of
+# chatgpt.com/codex (the PO dispatches through its browser pane; po skill, section 4c). It must hold
+# this repository. Leave it out and both teams of a cloud slice are Claude.
+# codex_env = "watane"
 
 # The model a local or cloud foreman runs on.
 foreman_model = "claude-opus-5-5"
@@ -40,7 +40,7 @@ boundaries = "spec/TECHNICAL.md section 6"
 
 [agents]
 # codex: Sol through .claude/factory/impl.sh (local only); or the name of an agent in .claude/agents.
-# A cloud foreman, which has no Codex, always uses the agent named in implementer_cloud.
+# A Claude cloud build team uses the agent named in implementer_cloud; a Codex build team implements itself.
 implementer = "codex"
 implementer_cloud = "implementer"
 validator = "validator"
