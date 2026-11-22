@@ -1,6 +1,6 @@
 ---
 name: foreman
-description: Builds one vertical slice of a factory project (watane or a mod) as its build team. Writes the task briefs, implements each task, opens the slice's pull request, and answers each review round of the other vendor's review team with one push. Locally it also runs the validator, adversary and user-sim itself. Use when started as "/foreman <slice id>", or when a brief says "follow .claude/skills/foreman/SKILL.md", in Claude Code or in Codex.
+description: Builds one vertical slice of a factory project (watane or a mod) as its build team. Writes the task briefs, implements each task, opens the slice's pull request, and answers each review round of the other vendor's review team with one push. Use when started as "/foreman <slice id>", or when a brief says "follow .claude/skills/foreman/SKILL.md", in Claude Code or in Codex.
 ---
 
 # /foreman <slice>
@@ -17,14 +17,11 @@ role.
 
 ## 0. Where you run
 
-- **Cloud build team** (the default): a Claude Code cloud session (`CLAUDE_CODE_REMOTE` is `true`)
-  or a Codex Cloud task. You brief and build (sections 1 and 2), deliver (section 5), and end. The
-  review team is the other vendor: it reviews your PR, and the PO brings each review back to you
-  (section 6). You do not run the validator, adversary or user-sim; they are the review team's.
-  You cannot message the PO: you report through the PR and the branch.
-- **Local** (the Mac, `claude --bg` in the slice's worktree): one team. You also run the validator
-  per task and the adversary and user-sim per slice (sections 2 and 3), so Codex builds and Claude
-  checks, and you report to the PO's session with `SendMessage`.
+In a cloud, always: a Claude Code cloud session (`CLAUDE_CODE_REMOTE` is `true`) or a Codex Cloud
+task. You are the build team: you brief and build (sections 1 and 2), deliver (section 5), and end.
+The review team, usually the other vendor, reviews your PR, and the PO brings each review back to
+you (section 6). You do not run the validator, adversary or user-sim; they are the review team's.
+You cannot message the PO: you report through the PR and the branch.
 
 ## 1. Brief each task
 
@@ -54,47 +51,35 @@ first; the review team checks the work against them.
 
 ## 2. Build each task
 
-1. Implement, test first, by the brief:
-   - Codex Cloud: you implement each task yourself, in dependency order.
+1. Implement each task, test first, in dependency order, by its brief and the standing rules of
+   `.claude/factory/implementer.md`:
+   - Codex Cloud: you implement each task yourself.
    - Claude cloud: run the agent named by `implementer_cloud` with the task id, one task at a time
      in this checkout.
-   - Local: the config's `implementer`. `codex`: `.claude/factory/impl.sh <task>` in the background;
-     another name: run that agent with the task id and the worktree. Start every task whose
-     `Depends on` is done at once, each extra one in its own worktree
-     (`git worktree add -b slice/<id>-<n> ../<id>-<n>`, then the config's `worktree_prep`, if any).
-     After it passes, rebase that branch onto `slice/<id>`, fast-forward `slice/<id>` to it, and
-     remove the worktree and branch.
-2. After each run: `.claude/factory/check.sh <task> <commit before its first run>` (`impl.sh` runs it
-   itself). `CHECK FAIL`: fix (or send the failing part of the log back to the implementer) before
-   anything else; this is no round. `BLOCKED` or `QUESTIONS` from an implementer go to section 4.
-3. Local only: run the validator with the task id, the round and the commit range.
-   - `PASS`: the task is done.
-   - `RETURN` in round 1: back to the same implementer session with the RETURN list, then validate
-     again (round 2). From round 2 the validator fixes most things itself. After round 3 without
-     `PASS`: split the task, raise the effort, or treat it as a question (section 4).
-   - `ESCALATE`: section 4.
+2. After each task: `.claude/factory/check.sh <task> <commit before it>`. `CHECK FAIL`: fix (or
+   send the failing part of the log back to the implementer) before the next task. `BLOCKED` or
+   `QUESTIONS` from an implementer go to section 4.
+3. A check that only a Mac or other hardware can run (macOS, a device, timing) does not run here
+   or on the human's Mac: it becomes a CI job (`.claude/factory/README.md`, "Nothing runs on the
+   Mac"), as a task of this slice.
 4. Past 3 implementer runs on one task, a flake past one diagnosis, or a slice in flight for more
    than a working day: weigh what it protects (`.claude/factory/README.md`, "Time and value")
    before the next round, and write the answer as a decision line.
 
-## 3. Attack and accept the slice (local only)
+## 3. The adversary rule (the review team applies it)
 
-In the cloud the review team does this; skip to section 5.
+The review team runs the adversary when this rule holds; you name in your report what it matched.
 
-**The adversary rule.** Skip this step only if the config's `adversary` is empty or `boundaries` is
+Skip the adversary only if the config's `adversary` is empty or `boundaries` is
 empty; write `adversary: not run (<which>)`. Otherwise read the section `boundaries` names. The slice
 touches a boundary if any of these holds; check all three:
 - a brief has `Effort: high`; or
 - the sketch or a brief names a boundary of that section; or
 - `git diff --name-only main...slice/<id>` lists a file that section names for a boundary.
-If it does, run the adversary before user-sim, with the slice id, the branch, the boundaries that
-matched, and the base commit. If none holds, write `adversary: not run (no boundary)`; never skip it
-for time.
-- `HELD`: go on to user-sim.
-- `BREACHED`: each red test becomes a fix task (`<slice>-fix<n>`; its acceptance is "the red test
-  passes, nothing else changes"). Run section 2 on it, then the adversary once more on the fix
-  commits only, with its earlier `HELD` list. The same breach twice goes to section 4.
-- `RISK`: a section 4 question; a security boundary is the PO's to decide.
+If it does, the adversary runs before user-sim, on the boundaries that matched. If none holds:
+`adversary: not run (no boundary)`; never skip it for time. A `BREACHED` or `REJECTED` comes back to
+you as findings with red tests (section 6); a fix that touches files the adversary attacked keeps
+its `HELD` attacks holding.
 
 A file that holds a boundary and is missing from that section: add it in the same commit.
 
@@ -102,12 +87,6 @@ A file that holds a boundary and is missing from that section: add it in the sam
 slice changes the boundaries section itself; then it reads the change for a weakened boundary and
 reports in its format, with checks instead of tests. The user-sim checks each outcome by reading and
 by shell checks (`grep`, `.claude/factory/check-docs.sh`).
-
-Then run the acceptance agent (user-sim) with the slice id and its outcomes.
-- `ACCEPTED`: go to section 5.
-- `REJECTED`: each red test becomes a fix task, as above. A fix task that touches files the
-  adversary attacked lists its `HELD` attacks as acceptance criteria too. Then run it again. After
-  two rejections of the same outcome, go to section 4.
 
 ## 4. Questions
 
@@ -119,11 +98,9 @@ Ask the PO only for what stops your progress: a public interface, a format on di
 security boundary, an interface with another project, or anything outside the sketch, that no option
 you can build keeps open. One question, its options, your recommendation and the cost to undo each.
 Every other such question you settle yourself: build the option that keeps the others open, and list
-it under decisions.
-- Local: `SendMessage` to the PO's session named in your prompt.
-- Cloud: commit and push all work, the briefs too, then push an empty commit
-  `git commit --allow-empty -m "BLOCKED <id>" -m "<the question>"` to `slice/<id>` and end. The PO
-  answers in a new round on that branch.
+it under decisions. To ask: commit and push all work, the briefs too, then push an empty commit
+`git commit --allow-empty -m "BLOCKED <id>" -m "<the question>"` to `slice/<id>` and end. The PO
+answers in a new round on that branch.
 
 **Time.** You do not feel time pass: run `date` when you start and write the start time in your first
 brief's commit message; every time you report is `date` minus that, never an estimate.
@@ -141,21 +118,15 @@ Send no progress updates. While a background run works, end your turn with no me
 3. The report:
    - `DELIVERED <id>`, the project, the branch, the builder (`claude` or `codex`);
    - what a person can now do (one line);
-   - local only: the user-sim result and the adversary result (`HELD`, the breaches fixed, or
-     `not run (...)`);
-   - cloud: the boundaries your briefs or diff touch, for the review team's adversary rule;
+   - the boundaries your briefs or diff touch, for the review team's adversary rule (section 3);
+   - each check that needs a Mac or hardware, and the CI job that runs it;
    - decisions you made, one line each;
    - friction: one line each, for anything in the process that got in the way;
    - implementer runs per task (`factory/runs/ledger.jsonl`, or your own count);
    - suite times, default and slow, before and after, and the hours the slice was in flight.
-4. Cloud: end here. Local: send the report to the PO, then run `gh pr checks <n> --watch --fail-fast`
-   with Bash `run_in_background`. Red on a test that passed in your own runs: rerun the failed jobs
-   once (`gh run rerun <run> --failed`); red again, or red in a build or lint step, is real: brief a
-   fix task as for a user-sim failure, push to the same branch, watch again. Not mergeable (a
-   conflict with a newer `main`): rebase, run the touched tests, push. Green: send the PO
-   `GREEN <id>` and end; the PO merges.
+4. End. The PO watches CI and brings a red job back to you as a finding.
 
-## 6. Answer a review round (cloud)
+## 6. Answer a review round
 
 The PO starts you with an answer brief: the PR, the round `r`, and the review (a PR comment that
 ends with `VERDICT: changes (n)`, its findings numbered `F<r>.<k>`).

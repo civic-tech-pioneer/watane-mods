@@ -16,18 +16,13 @@ it looks like this; that file is a record, this one is the contract for every pr
 | Its plan, briefs and run logs | `<project>/factory/PLAN.md`, `tasks/`, `runs/` (git-ignored) | product owner, foreman, scripts |
 | Its why, what and how | the files `spec` in its config names, in that order | foremen, by the spec chain |
 
-The product owner runs only on the Mac, so it is a user skill and never copied. A foreman runs in
-the project's own clone, local or cloud. A cloud session clones only that project and loads no
+The product owner runs only on the Mac, so it is a user skill and never copied. Every team runs in a
+cloud, in the project's own clone. A cloud session clones only that project and loads no
 plugins (probes of 2026-11-20), so everything a foreman needs is in the project's copy.
 
 `factory/bin/adopt.sh <project folder> <owner/repo>` sets a project up once: the copy, a starting
 `factory/config.toml` and `PLAN.md`, the git-ignore lines, and the repository's ruleset. After a change to the pipeline: `factory/bin/sync.sh <project folder>` for each project
 in `projects.toml`, and commit there.
-
-**Trust, once per project, by the human.** A local foreman starts with `claude --bg` in a worktree
-under `<project>/.claude/worktrees/`, and Claude Code refuses a folder nobody trusted yet. The
-human runs `claude` once in the project's folder and accepts the trust prompt; no agent accepts it
-or edits the trust setting for them. Until then the project's slices run in the cloud only.
 
 ## Config
 
@@ -61,10 +56,10 @@ Each behaviour is proven at the lowest level that can show it; a higher level on
 the parts work together. A project's `AGENTS.md` names its levels and their commands. The rules:
 - the project's default test run stays under 2 minutes; a test that needs more is marked slow,
   and its reason names what no cheaper test proves;
-- the implementer runs the tests it works on, then the default run once; `check.sh` runs the
-  project's gate after every implementer run; the validator reads that log instead of rerunning
-  it; the foreman runs everything once before it delivers; the user-sim runs no suite, it uses
-  the programs;
+- the implementer runs the tests it works on, then the default run once; the build team runs
+  `check.sh` (the project's gate) after each task and everything once before it delivers; the
+  review team runs the gate once per round (the build team's logs are not in its clone); the
+  user-sim runs no suite, it uses the programs;
 - a failure the user-sim or the adversary finds becomes a test at the lowest level that shows it.
 
 ## Time and value
@@ -83,8 +78,8 @@ Agents do not feel time pass. These checkpoints stand in for that feeling:
 ## Two teams, one PR
 
 A cloud slice has two teams of two vendors (Claude and Codex), and the slice's pull request is the
-only channel between them. The product owner, on the Mac, dispatches every round and alternates the
-builder per slice.
+only channel between them. The product owner, on the Mac, dispatches every round and picks who
+builds (the PO skill, "Who builds, who reviews": Codex two slices in three).
 
 | Team | Who | Does | Ends each round with |
 |---|---|---|---|
@@ -112,14 +107,21 @@ PO: review brief r ──> reviewer posts review r ──┬─ VERDICT: approve
 - **Merge.** Every PR is authored by the human's account, so nobody can give a GitHub approval and
   auto-merge is retired. The verdict line stands in for approval; the product owner merges with its
   admin bypass, after it checked CI itself.
-- **Local slices** (the Mac is free, or `local_only`) keep one team: the local foreman builds with
-  Codex (`scripts/impl.sh`) and checks with Claude's own agents, then the product owner merges.
+
+## Nothing runs on the Mac
+
+The Mac runs only the product owner: no team, build or check. A check that needs macOS or
+hardware the clouds lack (a device, timing, a GUI) runs in CI: `factory-ci.yml` runs the gate on
+`macos-15`, and a project adds its own workflow for more. The slice that first needs such a check
+adds its CI job as one of its tasks, so the check runs on every PR from then on. Until a job can
+exist (hardware no runner has), the check is a line under `Upkeep` in `PLAN.md` with what it
+protects, and the outcome it covers waits under `Waiting on the human`.
 
 ## Two feedback loops
 
 | Loop | Sensors | Where | Before |
 |---|---|---|---|
-| Fast | `check.sh` (the project's gate) by the builder; validator, adversary, user-sim by the reviewer | the teams' clouds, or the Mac for a local slice | each push, then each review |
+| Fast | `check.sh` (the project's gate) by the builder; validator, adversary, user-sim by the reviewer | the teams' clouds | each push, then each review |
 | Slow | CI, `.github/workflows/factory-ci.yml` (the gate on a clean runner) and any workflow of the project's own | GitHub, through the pull request | the merge to `main` |
 
 The repository's ruleset ("main: CI green before merge") requires the `gate` check; the product
