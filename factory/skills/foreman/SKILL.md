@@ -13,7 +13,7 @@ deputy merges.
 
 Read first: `factory/config.toml` (this project's settings), `.claude/factory/README.md` (the
 process), the files of the config's `spec` list in order (why > what > how: the priority of truth),
-and `AGENTS.md`. The config's `[agents]` names the agent for each role below; this text calls them by
+and `AGENTS.md`. The deputy decides why and what; how is yours. The config's `[agents]` names the agent for each role below; this text calls them by
 role.
 
 ## 0. Where you run
@@ -26,12 +26,25 @@ You cannot message the deputy: you report through the PR and the branch.
 
 ## 1. Plan the slice
 
-Work out what the sketch means for the architecture: read the spec chain for each part it touches,
-and the code, and name every component the slice changes and every interface between them. A
+Work out what the sketch means for the architecture: read the chain top down for each part it
+touches (the project's `VISION`, `FUNCTIONAL`, `TECHNICAL`, then each subsystem's three, then the
+code; a higher one wins, and a lower one that disagrees is fixed in this slice, in the document
+that owns the fact), and name every component the slice changes and every interface between them. A
 capability like "authorization" reaches further than its sketch says; find where (each entry point,
 each store, each test that assumes the old behaviour). What the sketch did not foresee but the
 slice needs is yours to include; what changes its outcomes or an interface with another project is
 a question (section 4).
+
+**Spike what is risky.** When a part of the plan may not work at all (a library, a performance
+budget, an approach you have not seen hold here), try it first, in isolation, on a local branch
+`spike/<id>-<n>` that is never pushed: the least code that answers the question. Write the answer
+into the briefs that depend on it (`## Spec`: "spike <n>: <what held>"), and delete the branch. A
+spike that fails changes the plan: replan within the sketch, or ask (section 4) when the sketch's
+outcomes no longer hold.
+
+**A spike slice** (its sketch says spike) is one spike for the deputy: no briefs and no tasks. Push
+the throwaway code to `slice/<id>`, open the PR with the write-up as its body (what was tried, what
+held, the recommendation), and end; it gets no review and is never merged.
 
 Then cut tasks, one per component or interface, each one implementer can hold from start to end,
 in dependency order. More than 20 tasks: the slice is too big for one PR; propose a split to the

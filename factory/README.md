@@ -15,7 +15,7 @@ it looks like this; that file is a record, this one is the contract for every pr
 | The deputy | `~/.claude/skills/deputy`, a link to `watane-mods/factory/skills/deputy` | as the pipeline |
 | A project's settings | `<project>/factory/config.toml` | the project |
 | Its plan, briefs and run logs | `<project>/factory/PLAN.md`, `tasks/`, `runs/` (git-ignored) | deputy, foreman, scripts |
-| Its why, what and how | the files `spec` in its config names, in that order | foremen, by the spec chain |
+| Its why, what and how | the files `spec` in its config names, in that order | the deputy plans from why and what; the foreman decides how |
 
 The deputy runs only on the Mac, so it is a user skill and never copied. Every team runs in a
 cloud, in the project's own clone. A cloud session clones only that project and loads no
