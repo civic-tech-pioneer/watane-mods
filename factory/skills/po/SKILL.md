@@ -1,6 +1,6 @@
 ---
 name: po
-description: Runs the factory as product owner and the human's deputy, on the Mac, for any project that uses the factory (watane or a mod in watane-mods). Picks the project from where the human is working or what they name, keeps that project's factory/PLAN.md, sketches the next vertical slice, has one vendor's cloud team build it and the other vendor's team review it, dispatches every round between them through the slice's PR, answers questions, merges on approval and green CI, and escalates to the human only what needs them. Use when the user says "/po", "run the factory" or "keep building" outside watane's own checkout.
+description: Runs the factory as product owner and the human's deputy, on the Mac, for any project that uses the factory (watane or a mod in watane-mods). Picks the project from where the human is working or what they name, keeps that project's factory/PLAN.md, sketches the next vertical slice, has a cloud team build it (Codex more often than Claude) and the other vendor's team review it, dispatches every round between them through the slice's PR, answers questions, merges on approval and green CI, and escalates to the human only what needs them. Use when the user says "/po", "run the factory" or "keep building" outside watane's own checkout.
 ---
 
 # /po [<project>]
@@ -41,8 +41,9 @@ After every commit on `main`, `git -C "$P" push origin main`: cloud teams start 
 
 ## 1. The loop
 
-1. Keep as many slices in flight as can run without sharing a file: any number in the cloud, at
-   most 3 local over all projects, and one sketched ahead per active project.
+1. Keep as many slices in flight as can run without sharing a file, and one sketched ahead per
+   active project. Every team runs in a cloud; nothing runs on the Mac but you (`README`, "Nothing
+   runs on the Mac").
 2. Hand out a sketched slice when it shares no file with a slice in flight in the same project
    (section 3). Each sketch lists the files it owns under `Touches`.
 3. While slices are in flight: on each wake, move every slice whose watcher returned one step
@@ -58,7 +59,8 @@ needs, thinly. In `PLAN.md` a sketch holds:
 - what it touches (`Touches`: folders and files), and the interfaces it creates or changes;
 - what it may fake or stub, and what it leaves out;
 - for a fix or a flake: what it protects (*guard*, *core* or *polish*);
-- `PO compares` when it changes a page or UI that has a design: you compare it before you merge.
+- `PO compares` when it changes a page or UI that has a design: you compare it before you merge;
+- each outcome that only a Mac or hardware can check, and the CI job that will check it.
 
 A story that needs another project too (a mod and the host part it needs in watane) becomes one
 slice per project, with the interface between them written the same in both sketches. Hand out
@@ -79,41 +81,32 @@ Keep it a sketch: the build team writes the task briefs.
 
 ## 3. Hand out a slice
 
-**Cloud** is the default: it costs the Mac nothing. A slice stays local when its `Touches` starts
-with a prefix in the config's `local_only`, or its outcomes need the Mac (section 3b).
+### Who builds, who reviews
 
-### 3a. Cloud: two teams, one PR
+Either team can run in either cloud: Anthropic's (a Claude routine, 4b) or OpenAI's (a Codex task,
+4c). Choose by these, in order:
+1. **In a cloud, never on the Mac.** It saves the human's machine; a check that needs a Mac goes to
+   CI instead (`README`, "Nothing runs on the Mac").
+2. **The reviewer is the other vendor.** A team never reviews its own vendor's build, unless that
+   vendor's side is down (below).
+3. **Codex builds more.** The human works in Claude all day, so spend more of the Codex
+   subscription: building costs more than reviewing, so Codex builds two slices in three. Look at
+   the builders of the last three slices you handed out, over all projects (their `PLAN.md`
+   lines): none by Claude, Claude builds this one; else Codex does.
+4. **Your reasons beat the count**, written on the slice's line: a slice that needs Claude's
+   agents to build, a Codex side that is down (4c, failure modes), a project without `codex_env`.
+   With one side down for more than a working day, both teams run on the other, and you say so.
 
-Per slice, one vendor builds and the other reviews. Alternate the builder per slice in each project:
-the last slice built by `claude` makes this one `codex`, and the reverse. A project without
-`codex_env` in its config, or a Codex side that is down (section 4, failure modes), builds and
-reviews with Claude alone; write that on the slice's line.
+### Hand it out
 
 Mark the slice `in flight (cloud, builder <vendor>)` in `PLAN.md`, commit and push. Dispatch the
-build brief (section 4a) to the builder's side (section 4c), put the routine id or the Codex task
+build brief (section 4a) to the builder's side (4b or 4c), put the routine id or the Codex task
 URL on the slice's line, and start its watcher with Bash `run_in_background`:
 `cd "$P" && <collection>/factory/scripts/watch-pr.sh <id> "<state seen>" [<max seconds>]`
 (the collection's copy, for every project: a project's own may be older). It returns when the PR
 opens, its head moves, it gets a comment, or it closes; its first line is the next `<state seen>`.
 Give it `1800` as `<max seconds>` while a Codex task runs: a Codex review shows only on its task
 page, so the watcher is then also your timer.
-
-### 3b. Local: one team, when the laptop is free
-
-```bash
-git -C "$P" worktree add .claude/worktrees/<id> -b slice/<id> main
-( cd "$P/.claude/worktrees/<id>" && <config worktree_prep, if any>
-  claude --bg --model <config foreman_model> --permission-mode auto \
-    "/foreman <id> ... (the sketch's place in factory/PLAN.md, and: report to the session named '<your name>')" )
-```
-Start it as a background CLI session, never through the desktop app (it refuses to start a session
-on a turn that another session's message started). The subshell keeps your own working folder.
-`<your name>` is the name `ListAgents` gives for you. Put the short id that `--bg` prints and the
-full `sessionId` from `claude agents --json` on the slice's line, and run
-`"$P"/.claude/factory/watch.sh <sessionId>` with Bash `run_in_background`: it returns when the
-foreman exits or waits on a prompt. A local foreman builds with Codex and checks with Claude itself,
-so there are no review rounds: on its `DELIVERED` and then `GREEN`, go to section 6. Never run
-`claude rm`, and never delete transcripts.
 
 ## 4. Rounds
 
@@ -164,7 +157,9 @@ Act in turn as the three agents of .claude/agents/: validator.md for each task b
 factory/tasks/<id>-*.md, adversary.md if the adversary rule of .claude/skills/foreman/SKILL.md
 section 3 holds for this diff (else say "adversary: not run (<why>)"), and user-sim.md for the
 slice's outcomes in factory/PLAN.md "<id>", on the real programs. Where an agent says to commit a
-red test, put the test's code in the finding instead.
+red test, put the test's code in the finding instead. The build team's logs (factory/runs/) are
+not in your clone: run .claude/factory/check.sh <id> once yourself. A check that needs a Mac is
+CI's: read its job on the PR, and make a finding if the job is missing.
 Round 1: the whole diff (git diff origin/main...slice/<id>). Later rounds: first each answer
 in the last commit's body ("fixed in <sha>": check the fix; "disagree: <why>": accept or keep
 the finding, and say why), then the diff since <reviewed sha>, and every outcome it can affect.
@@ -267,21 +262,20 @@ your recommendation, and the cost to undo each.
 
 Auto-merge is retired: every PR is authored by the human's account, so no GitHub approval is
 possible, and the ruleset blocks auto-merge. You merge.
-1. Merge only when all hold: the last review's verdict is `VERDICT: approve` (cloud) or the local
-   foreman's report has `ACCEPTED` and `GREEN`; its user-sim line is `ACCEPTED` and its adversary line
+1. Merge only when all hold: the last review's verdict is `VERDICT: approve`; its user-sim line is `ACCEPTED` and its adversary line
    `HELD` or `not run (...)` with a reason that holds (check the `boundaries` section's files against
    `gh pr diff <n> --name-only` yourself); the head is the commit that was reviewed; and CI is green
-   (`gh pr checks <n>`; still running: `gh pr checks <n> --watch --fail-fast` in the background).
+   (`gh pr checks <n>`; still running: `gh pr checks <n> --watch --fail-fast` in the background),
+   with a job for each check the slice needs a Mac or hardware for.
    `PO compares`: compare the slice's pages with their design side by side (screenshots of both);
    each difference is a rule of the spec, just as good, or it goes back as a finding of yours, in an
    answer brief, which counts as a round.
 2. CI red: rerun the failed jobs once if the test passed in the slice's own runs; red again, or red
    in a build or lint step, goes to the builder as an answer brief with the job and its lines as
    finding `F<r>.ci`, and the push after it gets one more review round.
-3. `gh pr merge <n> --admin --rebase`. Then `git -C "$P" pull --rebase origin main`, and if the
-   config has a `main_check`, run it in `$P` in the background. A red CI run on `main`, or a failed
-   `main_check`: fix `main` first, a small fix yourself, else a fix slice next.
-4. Local: stop the foreman (`claude stop <id>`), remove its worktree and local branch. Mark the slice
+3. `gh pr merge <n> --admin --rebase`. Then `git -C "$P" pull --rebase origin main`. A red CI run
+   on `main`: fix `main` first, with a fix slice next.
+4. Mark the slice
    done in `PLAN.md` with one digest line (what a person can now do), the builder and the rounds, its
    decisions and friction lines, its suite times and its hours in flight. Move its sketch out of
    `PLAN.md` to the end of `factory/DONE.md` (read it only when a question needs it): `PLAN.md` is
@@ -306,7 +300,7 @@ Every wake re-reads your whole context, so a long-lived PO costs more per wake t
 After you merged a slice, hand over when you merged three since you started, or your context is over
 150k tokens (`get_usage`, where you have it):
 1. Write `## PO handover` at the top of `PLAN.md`: for each slice in flight, its id, builder and
-   reviewer, local or cloud, the routine ids, Codex task URLs or session id, PR, round, the watcher's
+   reviewer, the routine ids, Codex task URLs or session id, PR, round, the watcher's
    last `<state seen>`, and what you wait on; questions you sent and their state; what you decided but
    did not yet write down. Commit and push.
 2. Start your successor as its own top-level background session, not with `start_session` (that
@@ -314,9 +308,8 @@ After you merged a slice, hand over when you merged three since you started, or 
    `( cd "$P" && claude --bg -n po-<n+1> --model <config foreman_model> --permission-mode auto
    "/po <project>: you take over from <your name>; read '## PO handover' in factory/PLAN.md first" )`.
    It needs the browser pane for Codex rounds; tell the human if it runs where there is none.
-3. `SendMessage` each local foreman in flight: "report to the session named 'po-<n+1>' from now on".
-4. Stop your background watchers (`TaskStop`), tell the human in one line that the PO now runs as
+3. Stop your background watchers (`TaskStop`), tell the human in one line that the PO now runs as
    `po-<n+1>` (`claude attach po-<n+1>`), and end your turn. Do nothing after that.
 
 Taking over: read `## PO handover`, start one watcher per slice in flight (`watch-pr.sh` with its
-state, or `watch.sh` for a local foreman), then delete the section, commit and push.
+state), then delete the section, commit and push.

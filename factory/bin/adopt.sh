@@ -60,4 +60,3 @@ if ! gh api "repos/$REPO/rulesets" --jq '.[].name' | grep -qx 'main: CI green be
 RULES
 fi
 echo "adopted $P ($REPO): edit factory/config.toml (spec, gate, boundaries), then commit and push."
-echo "For local foremen, the human runs \`claude\` once in $P and accepts the trust prompt."
