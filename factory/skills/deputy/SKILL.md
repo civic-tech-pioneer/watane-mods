@@ -46,7 +46,8 @@ After every commit on `main`, `git -C "$P" push origin main`: cloud teams start 
    active project. Every team runs in a cloud; nothing runs on the Mac but you (`README`, "Nothing
    runs on the Mac").
 2. Hand out a sketched slice when it shares no file with a slice in flight in the same project
-   (section 3). Each sketch lists the files it owns under `Touches`.
+   (section 3). Each sketch lists the folders it touches under `Touches`; once the
+   foreman's briefs are on `slice/<id>`, their `## Files` say it exactly.
 3. While slices are in flight: on each wake, move every slice whose watcher returned one step
    (section 4), answer questions (section 5), and sketch the next one. Look at the clock: a slice in
    flight for more than a working day gets weighed again (`README`, "Time and value").
@@ -54,11 +55,13 @@ After every commit on `main`, `git -C "$P" push origin main`: cloud teams start 
 
 ## 2. Sketch a slice
 
-A slice is a story a person can do and see: "Alice runs X and sees Y". It crosses every part it
-needs, thinly. In `PLAN.md` a sketch holds:
-- the story, and 2 to 5 outcomes that a user-sim can check on the real programs;
-- what it touches (`Touches`: folders and files), and the interfaces it creates or changes;
-- what it may fake or stub, and what it leaves out;
+A slice is what a product owner asks for: a capability a person can use and see ("Alice runs X
+and sees Y", "authorization", "offline sync"). Say what and why, not how: the foreman works out its
+consequences for the architecture and cuts the tasks (`foreman`, section 1). In `PLAN.md` a sketch holds:
+- the story or capability, and 2 to 5 outcomes that a user-sim can check on the real programs;
+- the parts it touches (`Touches`: folders, as far as you can tell), and each interface with
+  another project or the public that it creates or changes;
+- constraints: what it may fake or stub, what it leaves out, decisions already taken;
 - for a fix or a flake: what it protects (*guard*, *core* or *polish*);
 - `deputy compares` when it changes a page or UI that has a design: you compare it before you merge;
 - each outcome that only a Mac or hardware can check, and the CI job that will check it.
@@ -69,16 +72,18 @@ the provider's slice first; the other waits until it merged, or its sketch says 
 provider meanwhile (`README`, "Slices that span projects").
 
 Size: every slice pays a fixed cost (a build, at least one review round, your dispatches), so small
-slices cost the most per line. Aim for 3 to 4 tasks and about 1,500 to 4,000 lines of code and
-tests: a whole journey step, or several stages of one. A sketch that would be one task joins the
-next sketch instead, unless it is a fix that guards `main` or unblocks a slice in flight.
+slices cost the most per line. Aim for one capability that one PR can carry and one review can
+read: about 1,500 to 6,000 lines of code and tests. The foreman splits it over parallel implementers
+when it is wide; a plan past 6 tasks comes back to you as a split proposal (`BLOCKED`). A sketch that
+is a few hours' work joins the next sketch instead, unless it is a fix that guards `main` or
+unblocks a slice in flight.
 
 Small work that is no story (fixes, flakes, follow-ups, `Friction` items, test-cost cuts) waits
 under `Upkeep` in `PLAN.md`. When it adds up to about 3 tasks, or every few deliveries, it goes out
 as one upkeep slice: its outcomes are each item's check, not a story. A fix that guards `main` or
 unblocks a slice in flight does not wait.
 
-Keep it a sketch: the build team writes the task briefs.
+Keep it a sketch: the foreman plans the slice and writes the task briefs.
 
 ## 3. Hand out a slice
 
@@ -160,12 +165,15 @@ arm auto-merge. The review team is <other vendor>; you will not hear from it in 
 ```
 You are the review team for PR #<n> (<owner/repo>, branch slice/<id>), round <r> of at most 5.
 Push nothing and change no file on any branch: your review is your only output.
-Act in turn as the three agents of .claude/agents/: validator.md for each task brief in
-factory/tasks/<id>-*.md, adversary.md if the adversary rule of .claude/skills/foreman/SKILL.md
-section 3 holds for this diff (else say "adversary: not run (<why>)"), and user-sim.md for the
-slice's outcomes in factory/PLAN.md "<id>", on the real programs. Where an agent says to commit a
-red test, put the test's code in the finding instead. The build team's logs (factory/runs/) are
-not in your clone: run .claude/factory/check.sh <id> once yourself. A check that needs a Mac is
+Run the three agents of .claude/agents/ as three subagents, each in a fresh context of its own
+(Claude: the Agent tool; Codex: spawn_agent with fork_turns="none"), never by acting as each
+yourself: their reviews must not see each other's or yours. Give each its file as its instructions:
+validator.md for each task brief in factory/tasks/<id>-*.md, adversary.md if the adversary rule of
+.claude/skills/foreman/SKILL.md section 3 holds for this diff (else say "adversary: not run
+(<why>)"), and user-sim.md for the slice's outcomes in factory/PLAN.md "<id>", on the real programs.
+Run them one after another, in that order: they share your checkout. Where an agent says to commit
+a red test, it puts the test's code in its finding instead and leaves the checkout clean. The build
+team's logs (factory/runs/) are not in your clone: run .claude/factory/check.sh <id> once yourself. A check that needs a Mac is
 CI's: read its job on the PR, and make a finding if the job is missing.
 Round 1: the whole diff (git diff origin/main...slice/<id>). Later rounds: first each answer
 in the last commit's body ("fixed in <sha>": check the fix; "disagree: <why>": accept or keep
@@ -205,7 +213,7 @@ One source only: with two, the session starts outside the project. Later rounds 
 into its earlier session where possible, so it keeps what it learned: `update` the routine with an
 event whose `session_id` is that run's session (`list_runs`) and the new brief, then `run` it. If the
 API refuses, a new routine like the one above; the PR thread is its memory. A Claude reviewer has the
-`Agent` tool, so it may run the three agents as agents instead of acting as each.
+`Agent` tool for the three review subagents.
 
 ### 4c. Codex side: the browser pane
 

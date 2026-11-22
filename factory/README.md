@@ -84,8 +84,8 @@ builds (the deputy skill, "Who builds, who reviews": Codex two slices in three).
 
 | Team | Who | Does | Ends each round with |
 |---|---|---|---|
-| Build | the foreman (`skills/foreman`): briefs and implementation | pushes `slice/<id>`, opens the PR, answers every finding | one push; last commit `<id> r<r>: answers`, a line `F<r>.<k> fixed in <sha>` or `F<r>.<k> disagree: <why>` per finding |
-| Review | the other vendor, acting as `validator`, `adversary` and `user-sim` (`.claude/agents/`) | reads the PR and runs the programs; pushes nothing | a PR comment: numbered findings, then one line `VERDICT: approve` or `VERDICT: changes (<n>)` |
+| Build | the foreman (`skills/foreman`): plans the slice into task briefs, builds them itself or with parallel `implementer` subagents | pushes `slice/<id>`, opens the PR, answers every finding | one push; last commit `<id> r<r>: answers`, a line `F<r>.<k> fixed in <sha>` or `F<r>.<k> disagree: <why>` per finding |
+| Review | the other vendor, running `validator`, `adversary` and `user-sim` (`.claude/agents/`) as subagents, each in a fresh context | reads the PR and runs the programs; pushes nothing | a PR comment: numbered findings, then one line `VERDICT: approve` or `VERDICT: changes (<n>)` |
 
 ```
 deputy: build brief ──> builder pushes slice/<id>, opens PR
