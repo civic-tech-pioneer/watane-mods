@@ -34,7 +34,7 @@ slice needs is yours to include; what changes its outcomes or an interface with 
 a question (section 4).
 
 Then cut tasks, one per component or interface, each one implementer can hold from start to end,
-in dependency order. More than 6 tasks: the slice is too big for one PR; propose a split to the
+in dependency order. More than 20 tasks: the slice is too big for one PR; propose a split to the
 deputy (section 4) with the tasks of the first part. Write `factory/tasks/<slice>-<n>.md`:
 ```
 Folder: <path from the project root>|.

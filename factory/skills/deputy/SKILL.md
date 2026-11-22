@@ -72,9 +72,9 @@ the provider's slice first; the other waits until it merged, or its sketch says 
 provider meanwhile (`README`, "Slices that span projects").
 
 Size: every slice pays a fixed cost (a build, at least one review round, your dispatches), so small
-slices cost the most per line. Aim for one capability that one PR can carry and one review can
-read: about 1,500 to 6,000 lines of code and tests. The foreman splits it over parallel implementers
-when it is wide; a plan past 6 tasks comes back to you as a split proposal (`BLOCKED`). A sketch that
+slices cost the most per line. Aim for one whole capability: at least about 1,500 lines of code and
+tests. The foreman splits it over parallel implementers when it is wide; a plan past 20 tasks comes
+back to you as a split proposal (`BLOCKED`). A sketch that
 is a few hours' work joins the next sketch instead, unless it is a fix that guards `main` or
 unblocks a slice in flight.
 
