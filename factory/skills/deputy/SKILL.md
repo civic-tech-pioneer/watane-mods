@@ -26,14 +26,21 @@ how its slices are cut and checked. A project without `factory/config.toml` is n
 to another project, say which one you now work on, and keep the slices in flight elsewhere: each
 project's `PLAN.md` holds its own. Several projects may have slices in flight at once.
 
-Read before you plan: `$P/factory/config.toml`, `$P/.claude/factory/README.md` (the process), the
-files of the config's `spec` list in order, and `$P/factory/PLAN.md`.
+Read before you plan: `$P/factory/config.toml`, `$P/.claude/factory/README.md` (the process),
+the why and what of the config's `spec` list (its `VISION` and `FUNCTIONAL` files, and each
+subsystem's, where the project's `AGENTS.md` says they are), and `$P/factory/PLAN.md`.
+
+**Why and what are yours; how is the foreman's.** You plan from `VISION` and `FUNCTIONAL`, and check
+outcomes against them. From `TECHNICAL` you need only what is costly to undo: the interfaces between
+projects, the public interfaces, the formats on disk or on the wire, and the security boundaries
+(the config's `boundaries`). Read those when a sketch or a question touches them; leave the rest of
+how to the foreman.
 
 **The chain.** The config's `spec` list is the priority of truth, highest first (why > what >
 how), then code. The order of work is the vision's steps in their order (or the build plan the
 chain names, when the vision has no steps), plus every step, milestone or slice added to the specs
 or `PLAN.md` while you run: re-read the vision and `PLAN.md` after each delivery and fold in what is
-new, in its place. A step that needs a design gets a design slice first. A draft spec is not yet a
+new, in its place. A draft spec is not yet a
 contract: its open points go to the human (section 5) before a build slice depends on them.
 
 You alone edit `$P/factory/PLAN.md`, on `main`. Commit it by path (`git -C "$P" commit
@@ -84,6 +91,14 @@ as one upkeep slice: its outcomes are each item's check, not a story. A fix that
 unblocks a slice in flight does not wait.
 
 Keep it a sketch: the foreman plans the slice and writes the task briefs.
+
+**A spike slice** answers a question instead of building: when you cannot tell whether a direction
+works at all, or which of two to take. Its sketch holds the question, the options, and what answer
+would settle it; its outcome is a short write-up in the PR (what was tried, what held, the
+recommendation), with throwaway code that is never merged. It gets no review round. You read it, close the PR, write the
+answer under `Deputy decisions` (or `Waiting on the human` when it is costly to undo), and sketch the
+next slice on it. A design that would fix something costly to undo before code depends on it goes
+the same way, so the human sees it first; any other design is the first task of the foreman's plan.
 
 ## 3. Hand out a slice
 
@@ -253,7 +268,8 @@ the PR and branch in the next brief again.
 
 ## 5. Questions: decide or escalate
 
-Answer the build team as the deputy, from the specs and their intent. Escalate to the human only if:
+Answer the build team as the deputy, from the why and what and their intent; a question of how
+only reaches you when it is costly to undo (2 below). Escalate to the human only if:
 1. you cannot answer with confidence; or
 2. the answer is costly to revert: an interface between parts or projects, a public interface, a
    format on disk or on the wire, or a security boundary; or
