@@ -1,4 +1,4 @@
-# The projects the collection's product owner can route to. path is relative to this folder.
+# The projects the collection's deputy can route to. path is relative to this folder.
 [watane]
 path = "../watane"
 remote = "https://github.com/civic-tech-pioneer/watane"

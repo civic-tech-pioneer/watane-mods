@@ -2,7 +2,7 @@
 # factory/bin/adopt.sh <project folder> <owner/repo>: sets a project up for the factory, once. Writes
 # the copy (sync.sh), a starting factory/config.toml and PLAN.md, the git-ignore lines and the
 # SessionStart hook; turns on branch deletion on merge; adds the ruleset that holds main until the
-# `gate` check passes, with the admin bypass the product owner merges and commits through.
+# `gate` check passes, with the admin bypass the deputy merges and commits through.
 # Never overwrites a file the project already has. Commit and push in the project afterwards.
 set -eu
 F=$(cd "$(dirname "$0")/.." && pwd); P=$(cd "${1:?usage: adopt.sh <project folder> <owner/repo>}" && pwd)
@@ -14,7 +14,7 @@ mkdir -p "$P/factory/tasks"
 [ -f "$P/factory/PLAN.md" ] || cat > "$P/factory/PLAN.md" <<'PLAN'
 # Plan
 
-Kept by the product owner (`/po`). The factory's process: `.claude/factory/README.md`.
+Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.md`.
 
 ## In flight
 
