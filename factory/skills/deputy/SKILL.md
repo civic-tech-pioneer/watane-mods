@@ -235,7 +235,9 @@ API refuses, a new routine like the one above; the PR thread is its memory. A Cl
 The Codex CLI cannot dispatch to the three-repository environment (openai/codex#50182), and computer
 use is not allowed. Use your built-in browser pane (`mcp__Claude_Browser__*`), signed in to
 chatgpt.com as the human:
-1. `navigate` to `https://chatgpt.com/codex` (Codex home).
+1. `navigate` to `https://chatgpt.com/codex/cloud` and wait a few seconds for the Codex app (the
+   composer "What should we build?"). Not `https://chatgpt.com/codex`: that is a marketing page
+   ("Build anything with Codex") even when signed in, so it is no sign of being signed out.
 2. Click the environment chip above the composer (it reads "Default environment" or the last one
    used). In its menu press ↓, then → to expand **Cloud**, and pick the config's `codex_env`
    (`watane`: the environment with all three repositories). Check the chip now shows it.
@@ -253,7 +255,7 @@ PR instead of updating the first: close the new one with a comment pointing at t
 the PR and branch in the next brief again.
 
 **Failure modes.**
-- *Signed out* (the page shows a log-in or the chatgpt.com front page): never type a password or a
+- *Signed out* (`/codex/cloud` shows a log-in button or redirects to a log-in page): never type a password or a
   code. Ask the human to sign in in the pane (or to import the chatgpt.com cookie from their own
   browser), put the slice under `Waiting on the human`, and hold its Codex rounds. A slice waiting
   more than a working day for that: run its next round with Claude on both sides, and say so.
