@@ -144,8 +144,8 @@ opens) and ends when the builder pushes its answers to review `r`.
 |---|---|
 | a PR opened (or `nopr` with a `DELIVERED` commit: open the PR yourself, `gh pr create --head slice/<id> --body-file <its body>`) | dispatch review brief, round 1, to the reviewer's side |
 | a new head with subject `<id> r<r>: answers` | dispatch review brief, round `r+1` |
-| a comment ending `VERDICT: changes (n)` | dispatch answer brief, round `r`, to the builder's side |
-| a comment ending `VERDICT: approve` | section 6 |
+| a comment ending `VERDICT: changes (n)` | weigh the round (below), then dispatch answer brief, round `r`, to the builder's side |
+| a comment ending `VERDICT: approve` | its polish to `Upkeep` (below), then section 6 |
 | a head with subject `BLOCKED <id>` | answer it (section 5), then a build brief "continue from branch `slice/<id>`; the answer: ..." |
 | the timer, a Codex task in flight | open its task page (4c); finished: carry its result to the PR as below |
 | nothing else changed (a CI comment, a bot) | start the watcher again with the new state |
@@ -155,10 +155,26 @@ without GitHub tools ends in its run log (`RemoteTrigger` `list_runs`, then `get
 verbatim: `gh pr comment <n> --body-file <file>`, headed `Review r<r> by <vendor> (<task or session
 link>)`. Change nothing in it; the review is the reviewer's, you are the mail.
 
-**The round cap.** After review 5 without `VERDICT: approve`, dispatch nothing more: put the PR
-under `Waiting on the human` in `PLAN.md` with the open findings and both sides' last word, and tell
-the human in one line. Each round line on the slice (`r<r>: <n> findings, <dispatched at>`) keeps
-the count.
+**Progress, not a cap.** The goal is many features that work, not few that are perfect: a round is
+worth it only while it removes defects that matter for the vision. There is no fixed number of
+rounds. The review lead triages its agents' findings (the review brief) and ends each review with
+the trend and its call: `another round`, `merge` (what is left is polish or accepted) or `stalled`.
+You weigh that call against the vision and functional spec, which you know better than the lead:
+- **Polish** (wording, docs, cosmetics, nice-to-haves) never holds a merge. Put each polish finding
+  under `Upkeep` in `PLAN.md` when you merge; the builder may fix it on the way if it is cheap.
+- **Accepted** findings: the lead may propose to accept a blocking finding as a risk when fixing it
+  costs more than it is worth for the vision (out of the vision's scope, or several rounds on the
+  same hard problem). Security and boundary findings are never polish; you decide whether to accept
+  one, and only when it is cheap to undo and outside what the vision promises. Else it goes to
+  the human (section 5). Each accepted risk gets one line where its spec records what is not
+  protected or not done, and once under `New accepted risks` in your report to the human.
+- **Stalled** (the blocking count is not falling, or the same finding came back twice): rule on it
+  as a question (section 5) in the next brief to both sides, or stop the slice and tell the human.
+- **Check-in from round 4.** Before you dispatch review round 4 or later, add one line to the
+  slice's line in `PLAN.md`: why one more round is still worth it (the trend, what is left, its
+  severity). If you cannot write that line, the slice is stalled.
+
+Each round line on the slice (`r<r>: <blocking>/<polish> findings, <dispatched at>`) keeps the trend.
 
 A reviewer that broke its format (no `VERDICT:` line, or a verdict that disagrees with its own open
 findings) gets the same round once more with "your review must end with one VERDICT line"; twice
@@ -178,7 +194,8 @@ arm auto-merge. The review team is <other vendor>; you will not hear from it in 
 
 **Review** (round `r`, to the reviewer):
 ```
-You are the review team for PR #<n> (<owner/repo>, branch slice/<id>), round <r> of at most 5.
+You are the review team for PR #<n> (<owner/repo>, branch slice/<id>), round <r>; the trend so far
+(blocking/polish per round): <trend, or "none">.
 Push nothing and change no file on any branch: your review is your only output.
 Run the three agents of .claude/agents/ as three subagents, each in a fresh context of its own
 (Claude: the Agent tool; Codex: spawn_agent with fork_turns="none"), never by acting as each
@@ -193,11 +210,23 @@ CI's: read its job on the PR, and make a finding if the job is missing.
 Round 1: the whole diff (git diff origin/main...slice/<id>). Later rounds: first each answer
 in the last commit's body ("fixed in <sha>": check the fix; "disagree: <why>": accept or keep
 the finding, and say why), then the diff since <reviewed sha>, and every outcome it can affect.
+You are the review lead: the agents report to you, not to the PR. Triage what they found, in the
+light of factory/config.toml's spec (its vision and functional spec first):
+- drop what is wrong, a duplicate, or outside this slice (say so in one line each);
+- check each remaining finding yourself, with its red test where one exists;
+- grade it: blocking (a bug, a security or boundary break, an interface or format between parts,
+  data loss, an outcome the user-sim rejected) or polish (wording, docs, cosmetics, nice-to-haves).
+  A security or boundary finding is never polish. A blocking finding whose fix costs more than it is
+  worth for the vision (out of its scope, or a hard problem that came back round after round) you may
+  propose to accept as a risk, with why; the deputy decides.
 Write the review as: one line per agent with its result (PASS/RETURN, HELD/BREACHED,
-ACCEPTED/REJECTED); then the open findings, numbered F<r>.1, F<r>.2, ..., each with file:line,
-what is wrong, the expected result, and a red test where one shows it; then, last, exactly one line:
-VERDICT: approve          (no open finding)
-VERDICT: changes (<n>)    (n = the number of open findings)
+ACCEPTED/REJECTED); then the blocking findings, numbered F<r>.1, F<r>.2, ..., each with file:line,
+what is wrong, the expected result, and a red test where one shows it; then the polish findings
+(P<r>.1, ...) and any proposed accepted risks; then the trend line (blocking/polish per round,
+this one included) and your call: another round, merge, or stalled, with one line of why; then,
+last, exactly one line:
+VERDICT: approve          (no blocking finding left, other than proposed accepted risks)
+VERDICT: changes (<n>)    (n = the number of blocking findings)
 <Claude: post it as one PR comment with your GitHub tools; if you have none, end with it as your
 final message. Codex: end with it as your final message.>
 ```
@@ -206,7 +235,8 @@ final message. Codex: end with it as your final message.>
 ```
 You are the build team for PR #<n> (<owner/repo>, branch slice/<id>). Review round <r> asks for
 changes: <link to the review comment>. Follow .claude/skills/foreman/SKILL.md section 6: answer
-every finding (fixed in <sha> / disagree: <why>), run the touched tests and the gate, push once,
+every blocking finding (fixed in <sha> / disagree: <why>; polish only where it is cheap), <the
+deputy's rulings, if any>, run the touched tests and the gate, push once,
 last commit "<id> r<r>: answers" with one line per finding in its body. Never merge.
 ```
 
@@ -281,8 +311,8 @@ If 1 or 2 holds but it does not block: tell the build team to build the option t
 open, and escalate in parallel. Never let a slice wait idle on the human.
 
 A disagreement between the teams is not yours to settle in passing: the reviewer keeps or drops its
-own finding in the next round. Step in only when the same finding comes back three rounds running;
-then decide it like a question, and put the answer in the next brief to both sides.
+own finding in the next round. Step in when the same finding comes back twice, or the lead calls
+the slice stalled; then decide it like a question, and put the answer in the next brief to both sides.
 
 When you decide: the build team edits the spec that owns the fact, and you add one line under
 `Deputy decisions` in `PLAN.md` (the human may veto). When you escalate: add it under `Waiting on
@@ -295,8 +325,10 @@ your recommendation, and the cost to undo each.
 
 Auto-merge is retired: every PR is authored by the human's account, so no GitHub approval is
 possible, and the ruleset blocks auto-merge. You merge.
-1. Merge only when all hold: the last review's verdict is `VERDICT: approve`; its user-sim line is `ACCEPTED` and its adversary line
-   `HELD` or `not run (...)` with a reason that holds (check the `boundaries` section's files against
+1. Merge only when all hold: the last review's verdict is `VERDICT: approve`, each risk it proposes
+   to accept is accepted by you or the human (section 4, "Progress, not a cap"); its user-sim line is
+   `ACCEPTED` and its adversary line `HELD`, `BREACHED` with every breach fixed or accepted, or
+   `not run (...)` with a reason that holds (check the `boundaries` section's files against
    `gh pr diff <n> --name-only` yourself); the head is the commit that was reviewed; and CI is green
    (`gh pr checks <n>`; still running: `gh pr checks <n> --watch --fail-fast` in the background),
    with a job for each check the slice needs a Mac or hardware for.
