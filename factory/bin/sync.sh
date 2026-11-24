@@ -12,6 +12,6 @@ for s in "$F"/skills/*/; do
 done
 cp "$F"/agents/*.md "$P/.claude/agents/"  # only the factory's own names: a project's other agents stay
 rm -rf "$P/.claude/factory"; mkdir -p "$P/.claude/factory"
-cp "$F"/scripts/*.sh "$F/README.md" "$F/implementer.md" "$F/config.example.toml" "$P/.claude/factory/"
+cp "$F"/scripts/*.sh "$F/README.md" "$F/implementer.md" "$F/review-lead.md" "$F/config.example.toml" "$P/.claude/factory/"
 cp "$F/ci/factory-ci.yml" "$P/.github/workflows/factory-ci.yml"
 echo "factory $(git -C "$F" rev-parse --short HEAD)" > "$P/.claude/factory/VERSION"
