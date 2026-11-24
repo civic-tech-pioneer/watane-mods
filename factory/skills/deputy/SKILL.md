@@ -157,7 +157,7 @@ link>)`. Change nothing in it; the review is the reviewer's, you are the mail.
 
 **Progress, not a cap.** The goal is many features that work, not few that are perfect: a round is
 worth it only while it removes defects that matter for the vision. There is no fixed number of
-rounds. The review lead triages its agents' findings (the review brief) and ends each review with
+rounds. The review lead triages its agents' findings (`.claude/factory/review-lead.md`) and ends each review with
 the trend and its call: `another round`, `merge` (what is left is polish or accepted) or `stalled`.
 You weigh that call against the vision and functional spec, which you know better than the lead:
 - **Impact times likelihood.** Blocking means the slice's story fails on a plausible path, or a
@@ -214,54 +214,11 @@ arm auto-merge. The review team is <other vendor>; you will not hear from it in 
 
 **Review** (round `r`, to the reviewer):
 ```
-You are the review team for PR #<n> (<owner/repo>, branch slice/<id>), round <r>; the trend so far
-(blocking/polish per round): <trend, or "none">.
-Push nothing and change no file on any branch: your review is your only output.
-Run the three agents of .claude/agents/ as three subagents, each in a fresh context of its own
-(Claude: the Agent tool; Codex: spawn_agent with fork_turns="none"), never by acting as each
-yourself: their reviews must not see each other's or yours. Give each its file as its instructions:
-validator.md for each task brief in factory/tasks/<id>-*.md, adversary.md if the adversary rule of
-.claude/skills/foreman/SKILL.md section 3 holds for this diff (else say "adversary: not run
-(<why>)"), and user-sim.md for the slice's outcomes in factory/PLAN.md "<id>", on the real programs.
-Run them one after another, in that order: they share your checkout. Where an agent says to commit
-a red test, it puts the test's code in its finding instead and leaves the checkout clean. The build
-team's logs (factory/runs/) are not in your clone: run .claude/factory/check.sh <id> once yourself. A check that needs a Mac is
-CI's: read its job on the PR, and make a finding if the job is missing.
-Round 1: the whole diff (git diff origin/main...slice/<id>). Later rounds: first each answer
-in the last commit's body ("fixed in <sha>": check the fix; "disagree: <why>": accept or keep
-the finding, and say why), then the diff since <reviewed sha>, and every outcome it can affect.
-You are the review lead: the agents report to you, not to the PR. Triage what they found, in the
-light of factory/config.toml's spec (its vision and functional spec first):
-- drop what is wrong, a duplicate, or outside this slice (say so in one line each);
-- check each remaining finding yourself, with its red test where one exists;
-- grade it by its impact on the slice's story times how likely it is, not by its category:
-  blocking when an outcome of the slice fails on a path a person or caller plausibly takes, a
-  boundary the spec promises is crossed by an attacker it names, an interface or format between
-  parts is wrong, or data a person made is lost on such a path; polish for wording, docs,
-  cosmetics and nice-to-haves. A failure that needs two or more unusual events together (a crash,
-  a disk or storage error, a refusal plus a reload or a session switch, a race between renders or
-  threads) is a proposed accepted risk, unless you judge it worth fixing: then say why;
-- precedent: a finding of the same kind as a limit already accepted (any spec's "Not protected"
-  or known limits, `Human answers` or `Deputy decisions` in factory/PLAN.md) is that limit: name it
-  and propose it as accepted, never blocking;
-- a security or boundary finding is never polish, and never blocking by reflex: weigh it against
-  the threat model and the vision, as your agents do not. Propose to accept as a risk, with why
-  (the deputy decides):
-  - at once, a finding the spec already puts out of scope (an attacker or case its "Not protected"
-    or non-goals name), unless one the boundary does protect against can reach it too: then it is
-    blocking, and say so;
-  - a finding class that came back after one fix, when the vision does not promise it;
-  - any other finding whose fix costs more than it is worth for the vision.
-Write the review as: one line per agent with its result (PASS/RETURN, HELD/BREACHED,
-ACCEPTED/REJECTED); then the blocking findings, numbered F<r>.1, F<r>.2, ..., each with file:line,
-what is wrong, the expected result, and a red test where one shows it; then the polish findings
-(P<r>.1, ...) and any proposed accepted risks; then the trend line (blocking/polish per round,
-this one included) and your call: another round, merge, or stalled, with one line of why; then,
-last, exactly one line:
-VERDICT: approve          (no blocking finding left, other than proposed accepted risks)
-VERDICT: changes (<n>)    (n = the number of blocking findings)
-<Claude: post it as one PR comment with your GitHub tools; if you have none, end with it as your
-final message. Codex: end with it as your final message.>
+You are the review lead for PR #<n> (<owner/repo>, branch slice/<id>), round <r>; the trend so far
+(blocking/polish per round): <trend, or "none">; reviewed sha: <sha, or "none">.
+Follow .claude/factory/review-lead.md: it is your whole job, and this brief only fills it in.
+<Claude: post the review as one PR comment with your GitHub tools; if you have none, end with it as
+your final message. Codex: end with it as your final message.>
 ```
 
 **Answer** (round `r`, to the builder):
