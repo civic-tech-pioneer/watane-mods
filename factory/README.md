@@ -102,7 +102,8 @@ deputy: review brief r ──> reviewer posts review r ──┬─ VERDICT: app
   environment (openai/codex#50182), and nobody uses computer use for it. The deputy skill holds the
   briefs, the steps and their failure modes.
 - **Waking.** No GitHub triggers: the deputy runs `scripts/watch-pr.sh` per slice, which
-  returns on a push, a comment or a closed PR. A Codex review shows only on its task page; the
+  returns on a push, a comment or a closed PR; `scripts/watch-all.sh` is one watcher for every
+  slice in both repos, waking only on news (`watch-all.test.sh` checks it). A Codex review shows only on its task page; the
   deputy copies it to the PR verbatim, so the PR thread stays the whole record.
 - **Memory.** Each round may be a fresh session: reviews list each finding in full, answers name
   each finding, and the PR thread carries the rest.
