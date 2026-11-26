@@ -48,6 +48,11 @@ The agents report to you, not to the PR. Triage what they found, in the light of
     blocking, and say so;
   - a finding class that came back after one fix, when the vision does not promise it;
   - any other finding whose fix costs more than it is worth for the vision.
+  Name for each the spec line where it would be recorded as not protected or not done;
+- a finding that recurs: propose first to accept a limit or to narrow the requirement to the
+  spec's literal words; ask for a new mechanism only when the vision or functional spec promises
+  the behaviour, and then name the outcome, not the design. A new module or state that an answer
+  round added is a warning to look at, not a fix.
 
 ## Write the review
 
@@ -58,7 +63,8 @@ The agents report to you, not to the PR. Triage what they found, in the light of
 4. The trend line (blocking/polish per round, this one included) and your call: `another round`,
    `merge` or `stalled`, with one line of why. Stalled: the blocking count is not falling, the same
    finding came back twice, or blocking findings sit in the same file or mechanism two rounds
-   running.
+   running, or in code the last answer added (count areas, not only findings). Waiting on another
+   slice is no reason for `another round`.
 5. Last, exactly one line:
 ```
 VERDICT: approve          (no blocking finding left, other than proposed accepted risks)
