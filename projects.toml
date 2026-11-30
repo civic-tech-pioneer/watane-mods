@@ -1,12 +1,203 @@
 # The projects the collection's deputy can route to. path is relative to this folder.
+#
+# Charters (read by the decompose skill, factory/skills/decompose/SKILL.md): each one is copied
+# from the project's vision, in the vision's own words. The vision wins over its charter.
+# status: active | archived | incubating (vision drafted, not adopted). vision: path inside the
+# project. charter_from: the vision's commit the charter was copied from
+# (git -C <path> log -1 --format=%h -- <vision>). owns / never: what the project is and must never
+# become. provides / consumes: the interfaces other projects may use, and what it uses from them.
+
 [watane]
 path = "../watane"
 remote = "https://github.com/civic-tech-pioneer/watane"
+status = "active"
+vision = "spec/VISION.md"
+charter_from = "dddeeb35"
+owns = [
+  "an empty host that people fill with their own mods",
+  "a narrow substrate: a runtime that connects mods through typed interfaces, safe installation of other people's work, and a way to find that work",
+  "one host, a desktop app around it, and maker tools",
+  "each person publishes mods to a personal channel; publication can use any untrusted static host that the maker chooses",
+  "a person can run a stranger's mod without risk to their data or their other mods; each authority is explicit, minimal and visible, and the person can withdraw it",
+  "after the first version: own machines keep each other current directly (step 8), extension points (step 9), managing mods as a function of the host (step 10)",
+]
+# not explicit in the vision: that the agent layer's small host part (process, credentials, consent)
+# is watane's; only agentic-harness design/VISION.md says it "lands in watane".
+never = [
+  "not an app store: nobody curates, ranks or removes mods for everyone",
+  "not an operating system",
+  "no token, payment or allocation mechanism",
+  "nobody needs a watane operator or a watane account to publish, find, install or trust a mod",
+  "watane itself does not carry the signed statements between people (V7)",
+  "the factory runs in the same host and is not part of the substrate",
+  "the agent layer: watane holds no key and runs no service for it",
+]
+provides = [
+  "typed interfaces that connect mods (the host and its WIT)",
+  "safe installation of other people's work",
+  "a way to find that work",
+  "maker tools (watane-dev)",
+]
+# not explicit in the vision: no list of interfaces other projects consume; the lines above are its
+# "narrow substrate" sentence split up, and the interface names live in watane's TECHNICAL.md.
+consumes = []
 
 [blog-based]
 path = "blog-based"
 remote = "https://github.com/civic-tech-pioneer/blog-based"
+status = "active"
+# not explicit: blog-based has no VISION file; its nearest equivalent is the post that describes the
+# method and the mod (draft 2, 2026-11-19).
+vision = "posts/blog-based-development.md"
+charter_from = "a7a3786"
+owns = [
+  "a small local-first app for the writing itself",
+  "write posts, keep their versions, publish them, follow other writers, and see what has fallen behind its sources",
+  "derived work records its sources per post and version",
+  "composing posts: for each touch point, a synergy, a conflict and how it is resolved, or independent",
+]
+# not explicit in the vision: no boundaries or non-goals at all. The lines below are the closest
+# statements (decided footnotes), not a "never" list.
+never = [
+  "posts are not mapped one to one onto mods",
+  "no schema and no special syntax in a post (plain markdown); more structured documents come later",
+  "the inline decision model (decision points, amendments, perspectives) is a later version, not the first",
+]
+# not explicit in the vision: no interfaces offered to other projects; its WIT today is the
+# template's counter.
+provides = [
+  "the mod's tools, through which the person's own coding agent reads and writes posts",
+]
+consumes = [
+  "calling an agent from a mod: a capability that watane plans but does not have yet (a chat next to the post)",
+]
+# not explicit in the vision: where published posts live is open (the mod's own channel, or a
+# static site read with a network grant).
 
 [agentic-harness]
 path = "agentic-harness"
 remote = "https://github.com/civic-tech-pioneer/agentic-harness"
+status = "active"
+vision = "design/VISION.md"
+charter_from = "584f917"
+owns = [
+  "the agent layer: a mod can run agent sessions on the participant's own subscriptions, Claude and ChatGPT, with no API key, no watane account and no operator",
+  "the kernel mods:agent with its console, in this repository",
+  "the capabilities other mods rely on: sessions, asks, consent, limits, resume, both backends",
+  "the console: a chat in the kernel's page; its first target is the design canvas row \"Revision 2\", and that target is the whole ambition for now",
+  "the providers, profiles and skills, as mods and offers that others can find, run and derive from",
+]
+# not explicit in the vision: the providers, profiles and skills appear only in the goals table, not
+# as a statement of what the layer owns.
+never = [
+  "never a model client in the host",
+  "never a holder of the Claude login",
+  "never a credential in a mod",
+  "never a second way around consent",
+  "never an agent that approves",
+  "never a modified or impersonated vendor client",
+  "never a judge as a boundary",
+  "never waiting inside a call",
+  "never one vendor's protocol as the client's",
+  "never a console with powers a client lacks",
+  "never a console ahead of its backend",
+]
+provides = [
+  "the interface the kernel gives every client (one event format for every backend)",
+  "sessions, delegation, tools, limits and resume: what the factory needs to run as mods",
+]
+consumes = [
+  "watane: the small host part that owns the boundaries (it lands in watane, whose specs gain the rows of TECHNICAL.md section 15)",
+  "watane: the host, its consent and grants, and watane-dev",
+]
+# not explicit in the vision: watane-dev as a consumed tool is in AGENTS.md (tests), not the vision.
+
+# The explicit collective-intelligence stack (V7), layered: attitudes (L1 + L2 contract), capabilities
+# rating, ranking, deliberation (L3), apps triage, slots, match (L4). design/ drafted 2026-11-25/30
+# from ComputeNet's demos; the five on the path adopted 2026-11-30, slots and match parked (local
+# repositories, no remote). Order of work: attitudes/design/VISION.md. What sharing needs from watane: attitudes
+# TECHNICAL.md section 8 (W1 to W4).
+
+[attitudes]
+path = "attitudes"
+remote = "https://github.com/civic-tech-pioneer/attitudes"
+status = "active"
+vision = "design/VISION.md"
+charter_from = "6f819b2"
+owns = [
+  "every perspective is one attitude: author, subject, kind, value, provenance",
+  "subjects any capability can reference; people and agent voices side by side",
+  "the aggregate contract: an aggregate is a deterministic function of the attitudes it reads; worklists and lenses",
+  "sharing a space between people (stage 5)",
+]
+never = ["no votes that bind anyone, no tokens, no money", "no moderation for everyone", "no chat", "no agent that signs for a person"]
+provides = ["attitudes: subjects, attitudes, drafts, lenses, worklist claims, changed events", "attitudes-agg: the aggregate contract and the recompute engine (a crate)"]
+consumes = ["agentic-harness: roles as agent profiles", "watane: W1 to W4 at stage 5", "computenet-next: the incremental engine, later"]
+
+[rating]
+path = "rating"
+remote = "https://github.com/civic-tech-pioneer/rating"
+status = "active"
+vision = "design/VISION.md"
+charter_from = "f140054"
+owns = ["absolute ratings of subjects on dimensions, by people and agents; aggregate, split, score, quadrants"]
+never = ["no binding votes"]
+provides = ["rating: scales over given subjects, scores, splits, its worklist"]
+consumes = ["attitudes", "agentic-harness"]
+
+[ranking]
+path = "ranking"
+remote = "https://github.com/civic-tech-pioneer/ranking"
+status = "active"
+vision = "design/VISION.md"
+charter_from = "30ba0df"
+owns = ["an order over subjects from pairwise preferences and scores, by people and agents"]
+never = ["no binding votes"]
+provides = ["ranking: rankings over given subjects, top-k with certainty, its worklist"]
+consumes = ["attitudes", "rating", "agentic-harness"]
+
+[deliberation]
+path = "deliberation"
+remote = "https://github.com/civic-tech-pioneer/deliberation"
+status = "active"
+vision = "design/VISION.md"
+charter_from = "946739a"
+owns = ["argument maps on any subject: claims, edges that are claims, stances; credence, value of information, cruxes; proposer, triage, extractor and facilitator roles"]
+never = ["no binding verdicts", "agents never state in a person's name without confirmation"]
+provides = ["deliberation: open one on a subject, read its credence and cruxes, add claims and drafts"]
+consumes = ["attitudes", "agentic-harness", "Jev as the judge role"]
+
+[triage]
+path = "triage"
+remote = "https://github.com/civic-tech-pioneer/triage"
+status = "active"
+vision = "design/VISION.md"
+charter_from = "7fae097"
+owns = ["a board of work items from a source, rated, ranked, and its top tested by deliberation"]
+never = ["not an issue tracker: never edits, closes or assigns items", "no decision that binds the team"]
+provides = []
+consumes = ["attitudes", "rating", "ranking", "deliberation"]
+
+[slots]
+path = "slots"
+remote = ""
+status = "incubating"
+vision = "design/VISION.md"
+charter_from = "df5894f"
+# parked: written on the earlier circle draft; rewritten on attitudes when picked up
+owns = ["the common free times of a group, from each member's own statements, with no poll server"]
+never = ["not a calendar", "no vote that picks a time for the group"]
+provides = []
+consumes = ["attitudes"]
+
+[match]
+path = "match"
+remote = ""
+status = "incubating"
+vision = "design/VISION.md"
+charter_from = "1474662"
+# parked: written on the earlier circle draft; rewritten on attitudes when picked up
+owns = ["for each need, who could help; the gap; supply and demand per tag"]
+never = ["no money, prices, credits or balances", "no reputation scores", "never assigns anyone to anything"]
+provides = []
+consumes = ["attitudes"]
