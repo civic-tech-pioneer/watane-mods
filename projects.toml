@@ -114,8 +114,8 @@ consumes = [
 
 # The explicit collective-intelligence stack (V7), layered: attitudes (L1 + L2 contract), capabilities
 # rating, ranking, deliberation (L3), apps triage, slots, match (L4). design/ drafted 2026-11-25/30
-# from ComputeNet's demos; the five on the path adopted 2026-11-30, slots and match parked (local
-# repositories, no remote). Order of work: attitudes/design/VISION.md. What sharing needs from watane: attitudes
+# from ComputeNet's demos; the five on the path adopted 2026-11-30, slots and match parked (own
+# repositories, not adopted). Order of work: attitudes/design/VISION.md. What sharing needs from watane: attitudes
 # TECHNICAL.md section 8 (W1 to W4).
 
 [attitudes]
@@ -180,7 +180,7 @@ consumes = ["attitudes", "rating", "ranking", "deliberation"]
 
 [slots]
 path = "slots"
-remote = ""
+remote = "https://github.com/civic-tech-pioneer/slots"
 status = "incubating"
 vision = "design/VISION.md"
 charter_from = "df5894f"
@@ -192,7 +192,7 @@ consumes = ["attitudes"]
 
 [match]
 path = "match"
-remote = ""
+remote = "https://github.com/civic-tech-pioneer/match"
 status = "incubating"
 vision = "design/VISION.md"
 charter_from = "1474662"
