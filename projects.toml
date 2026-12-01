@@ -79,7 +79,7 @@ path = "agentic-harness"
 remote = "https://github.com/civic-tech-pioneer/agentic-harness"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "584f917"
+charter_from = "fd66e61"
 owns = [
   "the agent layer: a mod can run agent sessions on the participant's own subscriptions, Claude and ChatGPT, with no API key, no watane account and no operator",
   "the kernel mods:agent with its console, in this repository",
@@ -123,14 +123,14 @@ path = "attitudes"
 remote = "https://github.com/civic-tech-pioneer/attitudes"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "6f819b2"
+charter_from = "6f76310"
 owns = [
-  "every perspective is one attitude: author, subject, kind, value, provenance",
-  "subjects any capability can reference; people and agent voices side by side",
+  "every perspective is one attitude: author, subject, kind, value, basis, provenance",
+  "subjects any mod can reference; people and agent voices side by side",
   "the aggregate contract: an aggregate is a deterministic function of the attitudes it reads; worklists and lenses",
   "sharing a space between people (stage 5)",
 ]
-never = ["no votes that bind anyone, no tokens, no money", "no moderation for everyone", "no chat", "no agent that signs for a person"]
+never = ["no votes that bind anyone, no tokens, no money", "no moderation for everyone", "no chat", "no agent that signs for a person", "no capability that reads another capability's kinds or aggregates"]
 provides = ["attitudes: subjects, attitudes, drafts, lenses, worklist claims, changed events", "attitudes-agg: the aggregate contract and the recompute engine (a crate)", "the shared UI kit: all pages share one visual language, so an app that composes them looks like one app", "replay of a capability's recorded demo cassette into demo spaces"]
 consumes = ["agentic-harness: roles as agent profiles", "watane: W1 to W4 at stage 5", "computenet-next: the incremental engine, later"]
 
@@ -139,10 +139,10 @@ path = "rating"
 remote = "https://github.com/civic-tech-pioneer/rating"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "f140054"
+charter_from = "c963f85"
 owns = ["absolute ratings of subjects on dimensions, by people and agents; aggregate, split, score, quadrants"]
-never = ["no binding votes"]
-provides = ["rating: scales over given subjects, scores, splits, its worklist"]
+never = ["no binding votes", "reads no other capability"]
+provides = ["rating: one interface for pages, mods and agents: scales, entries, ratings, scores, splits, its worklist"]
 consumes = ["attitudes", "agentic-harness"]
 
 [ranking]
@@ -150,21 +150,21 @@ path = "ranking"
 remote = "https://github.com/civic-tech-pioneer/ranking"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "30ba0df"
+charter_from = "29ce22a"
 owns = ["an order over subjects from pairwise preferences and scores, by people and agents"]
-never = ["no binding votes"]
-provides = ["ranking: rankings over given subjects, top-k with certainty, its worklist"]
-consumes = ["attitudes", "rating", "agentic-harness"]
+never = ["no binding votes", "reads no other capability"]
+provides = ["ranking: one interface for pages, mods and agents: rankings, entries, preferences, stated priors, top-k with certainty, its worklist"]
+consumes = ["attitudes", "agentic-harness"]
 
 [deliberation]
 path = "deliberation"
 remote = "https://github.com/civic-tech-pioneer/deliberation"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "946739a"
-owns = ["argument maps on any subject: claims, edges that are claims, stances; credence, value of information, cruxes; proposer, triage, extractor and facilitator roles"]
-never = ["no binding verdicts", "agents never state in a person's name without confirmation"]
-provides = ["deliberation: open one on a subject, read its credence and cruxes, add claims and drafts"]
+charter_from = "2ca9e87"
+owns = ["argument maps on any subject: claims, edges that are claims, stances; credence, value of information, cruxes; proposer, triage, extractor and facilitator roles; judges as a role"]
+never = ["no binding verdicts", "agents never state in a person's name without confirmation", "reads no other capability"]
+provides = ["deliberation: one interface for pages, mods and agents: open one on a question or subject, raise claims and edges, stances and impressions, read its answer and cruxes"]
 consumes = ["attitudes", "agentic-harness", "Jev as the judge role"]
 
 [triage]
@@ -172,8 +172,8 @@ path = "triage"
 remote = "https://github.com/civic-tech-pioneer/triage"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "7fae097"
-owns = ["a board of work items from a source, rated, ranked, and its top tested by deliberation"]
+charter_from = "bc3b640"
+owns = ["a board of work items from a source, rated, ranked, and its top tested by deliberation", "where rating, ranking and deliberation meet: values carried between them as attitudes in its own labelled voice"]
 never = ["not an issue tracker: never edits, closes or assigns items", "no decision that binds the team"]
 provides = []
 consumes = ["attitudes", "rating", "ranking", "deliberation"]
