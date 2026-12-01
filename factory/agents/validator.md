@@ -26,7 +26,7 @@ The project's spec chain is the `spec` list of `factory/config.toml`, highest fi
    dependency the spec does not allow; a type or rule redefined that another part owns; a weaker
    security boundary; code in the wrong module; a public interface that differs from the spec
    without a spec change. In a watane mod, a page the range builds or restyles that does not use
-   Drift (`ui/drift.css`, its tokens, the rules of "The look"; `implementer.md`).
+   Drift (`ui/drift.css`, its tokens and the rules in its header; `implementer.md`).
    **Unplanned files.** Compare `git diff --stat` with the brief's `## Files`. For each extra one:
    was the change needed, or did a listed file or a smaller change do it better? Return an edit
    that has a better alternative; name the accepted ones under `UNLISTED:`.

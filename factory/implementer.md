@@ -29,9 +29,9 @@ Rules:
   TASK, leave it, and say so under `QUESTIONS`.
 - In a watane mod (a folder with `mod.toml`), a page you build or restyle uses Drift, the watane
   house style: `ui/drift.css` as `watane-dev new` writes it (source: watane
-  `dev/template/ui/drift.css`), its tokens and classes, and the rules of the section "The look" in
-  the template's `AGENTS.md` (watane `spec/FUNCTIONAL.md` F-LOOK-1 to F-LOOK-4). A page with its
-  own stylesheet moves to Drift when THE TASK changes its look, unless the task says otherwise.
+  `dev/template/ui/drift.css`), its tokens, classes and the rules in its header comment (watane
+  `spec/FUNCTIONAL.md` F-LOOK-1 to F-LOOK-4). A page with its own stylesheet moves to Drift when
+  THE TASK changes its look, unless the task says otherwise.
 - If THE TASK needs a decision that the specs do not make and that is costly to undo (a wire
   format, a public interface, a security boundary), do not guess: stop and say so.
 - Commit with a clear message that starts with the task id. Stage only your own paths
