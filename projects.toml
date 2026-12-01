@@ -12,7 +12,7 @@ path = "../watane"
 remote = "https://github.com/civic-tech-pioneer/watane"
 status = "active"
 vision = "spec/VISION.md"
-charter_from = "dddeeb35"
+charter_from = "25ab1efc"
 owns = [
   "an empty host that people fill with their own mods",
   "a narrow substrate: a runtime that connects mods through typed interfaces, safe installation of other people's work, and a way to find that work",
@@ -123,14 +123,14 @@ path = "attitudes"
 remote = "https://github.com/civic-tech-pioneer/attitudes"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "6f76310"
+charter_from = "4d0e840"
 owns = [
   "every perspective is one attitude: author, subject, kind, value, basis, provenance",
   "subjects any mod can reference; people and agent voices side by side",
   "the aggregate contract: an aggregate is a deterministic function of the attitudes it reads; worklists and lenses",
   "sharing a space between people (stage 5)",
 ]
-never = ["no votes that bind anyone, no tokens, no money", "no moderation for everyone", "no chat", "no agent that signs for a person", "no capability that reads another capability's kinds or aggregates"]
+never = ["no votes that bind anyone, no tokens, no money", "no moderation for everyone", "no chat", "no agent that signs for a person", "no dependency between the basic capabilities; composing them belongs to a higher level"]
 provides = ["attitudes: subjects, attitudes, drafts, lenses, worklist claims, changed events", "attitudes-agg: the aggregate contract and the recompute engine (a crate)", "the shared UI kit: all pages share one visual language, so an app that composes them looks like one app", "replay of a capability's recorded demo cassette into demo spaces"]
 consumes = ["agentic-harness: roles as agent profiles", "watane: W1 to W4 at stage 5", "computenet-next: the incremental engine, later"]
 
