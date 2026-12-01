@@ -165,7 +165,7 @@ charter_from = "2ca9e87"
 owns = ["argument maps on any subject: claims, edges that are claims, stances; credence, value of information, cruxes; proposer, triage, extractor and facilitator roles; judges as a role"]
 never = ["no binding verdicts", "agents never state in a person's name without confirmation", "reads no other capability"]
 provides = ["deliberation: one interface for pages, mods and agents: open one on a question or subject, raise claims and edges, stances and impressions, read its answer and cruxes"]
-consumes = ["attitudes", "agentic-harness", "Jev as the judge role"]
+consumes = ["attitudes", "agentic-harness", "system-one: Jev as the judge role, through its judge interface"]
 
 [triage]
 path = "triage"
@@ -177,6 +177,17 @@ owns = ["a board of work items from a source, rated, ranked, and its top tested 
 never = ["not an issue tracker: never edits, closes or assigns items", "no decision that binds the team"]
 provides = []
 consumes = ["attitudes", "rating", "ranking", "deliberation"]
+
+[system-one]
+path = "system-one"
+remote = "https://github.com/civic-tech-pioneer/system-one"
+status = "active"
+vision = "design/VISION.md"
+charter_from = "792c011"
+owns = ["decision-making models as a capability: the one mod that reaches the participant's System One models (Jev first) through the host's account, and the typed interfaces other mods call under a grant", "the contract tests and a scripted fake that each interface's consumers build against"]
+never = ["never a boundary: a judgment is content, it never approves a grant, an install or a consent", "never a key in a mod: the host keeps it", "never a host change: it runs on the host's accounts, grants and timers as they are", "never waiting inside a call", "never one vendor's protocol as the interface", "never a statement in a person's name"]
+provides = ["judge (collective-stack C8): a claim and its basis in; a verdict, a score in [0, 1] and reasons out; later interfaces as stories need them"]
+consumes = ["watane: the host account `judge` keyed by this mod (host 19.4), call grants (pkg 4.5), durable timers (host 19.6), the scripted judge (host 19.9)"]
 
 [slots]
 path = "slots"
