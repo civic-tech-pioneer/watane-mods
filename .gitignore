@@ -1,4 +1,5 @@
 # Each mod at the top level is its own git repository with its own remote.
 /*/
 !/factory/
+!/initiatives/
 .DS_Store
