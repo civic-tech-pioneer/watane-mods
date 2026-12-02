@@ -131,6 +131,8 @@ demo's, I do want some slick UI for it as well to showcase the capabilities in i
 
 - 2026-12-02, decompose (round 1, attitudes consult): D14 accepted, D15 narrowed: attitudes does not verify that a relayed verdict came from the named provider; the voice is in the caller's own namespace, so it names no other source, and attitudes TECHNICAL 10 records it as not protected; the calling capability checks the C8 reply itself. The C8 request id is chosen by the caller (system-one TECHNICAL, start), so no demand on system-one. The design (call names) is attitudes' deputy's.
 
+- 2026-12-02 (Deputy Paper, interim, binds P8 and P7; same ground as triage's D-SBR): until watane's interaction signatures (D-AUTH) let triage state in its own agent voice, D7's "a dimension whose judge is the bridge voice" cannot hold: rating TECHNICAL 6 takes only drafts from outside C2 callers (`rate(..., draft)`, `caller_requires_draft`). So triage's answer-to-rating bridge drafts the "holds up" rating through C2 with its source naming the deliberation question; the person confirms it on Attitudes, and a confirmed value counts as the person's. C2 and rating build nothing new. Once D-AUTH lands, the bridge states in its own voice as the dimension's judge, as D7 says. Why: the spec's literal rule beats the demand's wording; undo is one call site.
+
 ## Open questions
 
 - D13 settled 2026-12-02 ~07:50 CET, the human (relayed by the sync session): (a). "I don't see why not." A capability's own page may replay its one-click demo into a space with no live attitudes (stamped recorded, own declared roles and kinds only, no session). Routed to attitudes as P15; rating, ranking and deliberation drop the D13 known limit when P15 lands.
