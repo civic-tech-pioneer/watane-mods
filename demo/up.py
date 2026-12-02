@@ -20,7 +20,6 @@ checkouts are only fetched, never changed.
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -115,6 +114,11 @@ def update_watane():
     """The app (driver build) and watane-dev from watane main, rebuilt when main moved."""
     sha = worktree('watane', 'origin/main', WORK / 'watane')
     stamp = WORK / 'watane.built'
+    # The crate allowlist mods build against (dev TECHNICAL, env.allowlist): a watane-dev built from
+    # source finds it at dev/allowlist/vendor, which dev/scripts/vendor.sh writes by default.
+    if not (WORK / 'watane/dev/allowlist/vendor').exists():
+        log('watane: vendoring the crate allowlist')
+        run('sh', 'dev/scripts/vendor.sh', cwd=WORK / 'watane')
     if stamp.exists() and stamp.read_text() == sha and (BIN / 'watane-app').exists():
         log(f'watane main {sha[:8]}: already built')
         return
@@ -254,7 +258,7 @@ class App:
                 time.sleep(0.1)
             time.sleep(1)
 
-    def install(self, folder, retry=True):
+    def install(self, folder):
         log(f'{folder}: installing in the app (building it and its providers)')
         command = subprocess.Popen([str(BIN / 'watane-dev'), 'install', '--json', '--home', str(HOME),
                                     '--dir', str(WORK / folder), '--wait', '1200'],
@@ -264,17 +268,6 @@ class App:
         lines = [line for line in out.splitlines() if line.startswith('{')]
         reply = json.loads(lines[-1]) if lines else {'ok': False, 'errors': [err[-800:]]}
         if not reply.get('ok'):
-            # A fresh machine has no crate allowlist in watane-dev's vendor cache yet: run the fix
-            # watane-dev names (it builds the cache), then install once more.
-            fixes = [e['fix'] for e in reply.get('errors', [])
-                     if isinstance(e, dict) and e.get('code') == 'env.allowlist' and e.get('fix')]
-            if retry and fixes:
-                for fix in fixes:
-                    log(f'{folder}: {fix}')
-                    args = shlex.split(fix)
-                    run(str(BIN / args[0]) if args[0] == 'watane-dev' else args[0], *args[1:],
-                        env=dict(os.environ, WATANE_HOME=str(HOME)), check=False)
-                return self.install(folder, retry=False)
             raise SystemExit(f'install {folder}: {json.dumps(reply)[:1500]}')
         return {row['local']: row['page'] for row in reply['result']['installed'] if row.get('page')}
 
