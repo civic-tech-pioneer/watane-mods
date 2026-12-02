@@ -16,5 +16,25 @@ done
 cp "$F"/agents/*.md "$P/.claude/agents/"  # only the factory's own names: a project's other agents stay
 rm -rf "$P/.claude/factory"; mkdir -p "$P/.claude/factory"
 cp "$F"/scripts/*.sh "$PLUGIN"/scripts/*.sh "$F/README.md" "$F/implementer.md" "$F/review-lead.md" "$F/config.example.toml" "$P/.claude/factory/"
-cp "$F/ci/factory-ci.yml" "$P/.github/workflows/factory-ci.yml"
+# factory-ci.yml may hold the project's own steps (sibling checkouts, a browser). The template's change
+# is merged into it (git merge-file), from the past template closest to the project's file, never
+# written over it. On a conflict the project's file stays and the conflict is printed to stderr.
+CI=$P/.github/workflows/factory-ci.yml
+if [ ! -f "$CI" ] || cmp -s "$CI" "$F/ci/factory-ci.yml"; then
+  cp "$F/ci/factory-ci.yml" "$CI"
+else
+  BEST= MIN=
+  for c in $(git -C "$F" log --format=%h -- ci/factory-ci.yml); do
+    git -C "$F" show "$c:./ci/factory-ci.yml" >"$P/.ci-try" 2>/dev/null || continue
+    n=$(diff "$P/.ci-try" "$CI" | grep -c '^[<>]' || true)
+    if [ -z "$MIN" ] || [ "$n" -lt "$MIN" ]; then MIN=$n BEST=$c; cp "$P/.ci-try" "$P/.ci-base"; fi
+  done
+  cp "$CI" "$P/.ci-mine"
+  if [ -n "$BEST" ] && git merge-file -q "$P/.ci-mine" "$P/.ci-base" "$F/ci/factory-ci.yml"; then
+    cp "$P/.ci-mine" "$CI"
+  else
+    echo "sync.sh: factory-ci.yml: the project's own steps conflict with the template's change since $BEST; kept the project's file: merge it by hand" >&2
+  fi
+fi
+rm -f "$P/.ci-try" "$P/.ci-base" "$P/.ci-mine"
 echo "factory $(git -C "$F" rev-parse --short HEAD) plugin $(git -C "$PLUGIN" rev-parse --short HEAD)" > "$P/.claude/factory/VERSION"
