@@ -184,6 +184,11 @@ class Preview:
         self.ok('attitudes', 'owner.approve', {'space': space, 'identity': grant['identity'],
                                               'reads': grant['declared-reads'], 'writes': grant['declared-writes']})
 
+    def enable_roles(self, space):
+        for row in self.ok('attitudes', 'api.roles', {'space': space}):
+            self.ok('attitudes', 'owner.enable-role', {'space': space, 'identity': f'local/{self.mod}',
+                                                      'name': row['name'], 'enabled': True})
+
     def replay(self, space, cassette, item):
         self.ok('attitudes', 'owner.enable-role', {'space': space, 'identity': cassette['identity'],
                                                   'name': cassette['role'], 'enabled': True})
@@ -192,13 +197,26 @@ class Preview:
 
 
 def click_demo(page, preview, space, button, done):
-    """Click the page's demo button; on its first refusal, approve the mod for the demo space and retry."""
-    page.get_by_role('button', name=button).first.click()
-    page.wait_for_selector(f'{done}, [role=alert]', timeout=30_000)
-    if page.locator(done).count() == 0:
-        preview.approve(space)
-        page.get_by_role('button', name=button).first.click()
-        page.wait_for_selector(done, timeout=60_000)
+    """Click the page's demo button, answering its owner prompts (approve the mod, enable its roles)
+    on the Attitudes side as the owner would, until the page shows `done`."""
+    for _ in range(4):
+        target = page.get_by_role('button', name=button).first
+        target.click()
+        # Settled: done shows, or the button is usable again (the attempt ended) with an alert up.
+        for _ in range(600):
+            if page.locator(done).count() or (target.is_enabled() and page.locator('[role=alert]').count()):
+                break
+            page.wait_for_timeout(100)
+        if page.locator(done).count():
+            return
+        alert = page.locator('[role=alert]').first.inner_text()
+        if re.search(r'not_granted|[Aa]pprov', alert):
+            preview.approve(space)
+        elif re.search(r'role_disabled|[Ee]nable', alert):
+            preview.enable_roles(space)
+        else:
+            raise SystemExit(f'{preview.mod}: demo refused: {alert}')
+    raise SystemExit(f'{preview.mod}: demo still refused after approving and enabling roles')
 
 
 def seed_rating(page, preview, space):
@@ -216,12 +234,9 @@ def seed_rating(page, preview, space):
 
 
 def seed_ranking(page, preview, space):
-    click_demo(page, preview, space, 'Rank fifteen films', 'textarea.cassette')
-    cassette = json.loads(page.locator('textarea.cassette').input_value())
-    pair = re.search(r'pair ID (\S+)', page.inner_text('body')).group(1).rstrip('.')
-    preview.ok('attitudes', 'owner.demo-space', {'space': space, 'enabled': True})
-    preview.replay(space, cassette, pair)
-    return '1 recorded comparison'
+    # Since S284 the page replays its own recorded comparison (D13): no owner replay here.
+    click_demo(page, preview, space, 'Rank fifteen films', '[role=status]:has-text("Recorded comparer")')
+    return '1 recorded comparison (replayed by the page)'
 
 
 def seed_deliberation(page, preview, space):
