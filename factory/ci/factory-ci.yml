@@ -6,6 +6,8 @@
 # Gates run on Linux, releases on macOS: a mod's gate runs on ubuntu-latest with watane-dev from
 # watane's Linux archive (CLI only, made for mod CI), whose version and SHA-256 are pinned below;
 # watane's own releases stay tested on macOS (the human, 2026-12-01; watane-mods#20).
+# Bumping WATANE_VERSION means bumping WATANE_SHA256 with it: the install checks the archive against
+# that digest, never the release's own SHA256SUMS, so a replaced release asset fails the gate (S281 F1.1).
 name: factory
 
 on:
