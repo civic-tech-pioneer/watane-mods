@@ -188,7 +188,9 @@ def stage_harness():
 
 HOME = WORK / 'home'
 FIFO, OUT, PIDS = WORK / 'app.in', WORK / 'app.out', WORK / 'app.pids'
-SCREEN = 'hidden' if '--check' in sys.argv else 'front'  # CI has nobody to look
+# Front in CI too: Approve turns on only in a focused consent window (app/ui/consent.js, the
+# clickjacking guard), and a hidden window never has focus.
+SCREEN = 'front'
 
 
 def stop_app():
