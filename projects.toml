@@ -123,10 +123,11 @@ path = "attitudes"
 remote = "https://github.com/civic-tech-pioneer/attitudes"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "4d0e840"
+charter_from = "7b548f7"
 owns = [
   "every perspective is one attitude: author, subject, kind, value, basis, provenance",
   "subjects any mod can reference; people and agent voices side by side",
+  "a capability layer: other mods state attitudes as a person or as an agent, and the source a statement names is guaranteed to be its real source",
   "the aggregate contract: an aggregate is a deterministic function of the attitudes it reads; worklists and lenses",
   "sharing a space between people (stage 5)",
 ]
