@@ -3,17 +3,19 @@
 # requires-python = ">=3.11"
 # dependencies = ["playwright"]
 # ///
-"""One command for the showcase demo: latest watane, latest mods, providers wired, grants given, demos loaded.
+"""One command for the integrated demo: the watane app from main, with the latest mods installed in it.
 
-    demo/up.py            build what changed, start the rating, ranking and deliberation previews
-                          in fresh homes, approve each mod, run each page's one-click demo and
-                          replay its recorded agent answers, then print the links
-    demo/up.py --stop     stop the previews
-    demo/up.py --check    the same as a plain run, then stop; exits non-zero on any failure (CI)
+    demo/up.py            build what changed, start the watane app on a fresh home, install rating,
+                          ranking and deliberation in it (with attitudes, the scripted agent and the
+                          system-one fake they use), approve each mod in attitudes, run each page's
+                          one-click demo with its recorded agent answers, and leave the app open
+    demo/up.py --stop     quit the app
+    demo/up.py --check    the same, then quit; exits non-zero on any failure (CI)
 
-Everything lives in $WATANE_DEMO (default ~/.cache/watane-demo): detached worktrees of each repo,
-one watane home per preview. Your own checkouts are only fetched, never changed.
-Set WATANE_DEMO_PREBUILT=1 to use the watane and watane-dev already on PATH (CI uses a release).
+The app is a driver build (watane's test driver, never a release build): the script approves the
+install consents in it, as the person would. Everything lives in $WATANE_DEMO (default
+~/.cache/watane-demo): detached worktrees of each repo, the build, and the app's home. Your own
+checkouts are only fetched, never changed.
 """
 import json
 import os
@@ -21,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
@@ -45,12 +48,13 @@ REPOS = {
 PROVIDERS = {
     'attitudes': ['agentic-harness/mock'],
 }
-# Showcase mod -> its providers; each gets a preview.
+# The showcase mods, installed in this order, and the local providers each one's install brings along.
 SHOWCASES = {
     'rating': ['attitudes'],
     'ranking': ['attitudes'],
     'deliberation': ['attitudes', 'agentic-harness/mock', 'system-one/fake'],
 }
+PROVIDERS.update(SHOWCASES)
 DEMO_SPACE = {'rating': 'rating-demo', 'ranking': 'ranking-films-demo', 'deliberation': 'demo'}
 
 
@@ -66,8 +70,8 @@ def run(*args, cwd=None, env=None, check=True):
 
 
 def watane_dev(mod, *args):
-    env = dict(os.environ, WATANE_HOME=str(WORK / f'home-{mod}'))
-    out = run('watane-dev', *args, '--json', cwd=WORK / 'mods' / mod, env=env, check=False)
+    env = dict(os.environ, WATANE_HOME=str(HOME))
+    out = run(str(BIN / 'watane-dev'), *args, '--json', cwd=WORK / 'mods' / mod, env=env, check=False)
     lines = [line for line in out.strip().splitlines() if line.startswith('{')]
     reply = json.loads(lines[-1]) if lines else {'ok': False, 'errors': [out[-500:]]}
     if not reply.get('ok'):
@@ -107,19 +111,20 @@ def worktree(repo, ref, into):
     return sha
 
 
+BIN = WORK / 'watane-target/debug'
+
+
 def update_watane():
-    if os.environ.get('WATANE_DEMO_PREBUILT'):
-        log(f'watane from PATH: {run("watane-dev", "--version").strip()}')
-        return
+    """The app (driver build) and watane-dev from watane main, rebuilt when main moved."""
     sha = worktree('watane', 'origin/main', WORK / 'watane')
     stamp = WORK / 'watane.built'
-    if stamp.exists() and stamp.read_text() == sha and shutil.which('watane-dev') and shutil.which('watane'):
-        log(f'watane main {sha[:8]}: already installed')
+    if stamp.exists() and stamp.read_text() == sha and (BIN / 'watane-app').exists():
+        log(f'watane main {sha[:8]}: already built')
         return
-    log(f'watane main {sha[:8]}: building watane and watane-dev (a few minutes the first time)')
+    log(f'watane main {sha[:8]}: building the app and watane-dev (several minutes the first time)')
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / 'watane-target'))
-    for crate in ('host', 'dev'):
-        run('cargo', 'install', '-q', '--locked', '--path', crate, cwd=WORK / 'watane', env=env)
+    run('cargo', 'build', '-q', '--locked', '-p', 'watane-app', '--features', 'driver', '-p', 'watane-dev',
+        cwd=WORK / 'watane', env=env)
     stamp.write_text(sha)
 
 
@@ -134,24 +139,92 @@ def update_mods():
             watane_dev(folder, 'add', str(WORK / 'mods' / provider))
 
 
-# ------------------------------------------------------------------ previews
+# ------------------------------------------------------------------ the app
 
-def stop_all():
-    for mod in SHOWCASES:
-        if (WORK / 'mods' / mod).exists():
-            env = dict(os.environ, WATANE_HOME=str(WORK / f'home-{mod}'))
-            run('watane-dev', 'serve', '--stop', '--json', cwd=WORK / 'mods' / mod, env=env, check=False)
+HOME = WORK / 'home'
+FIFO, OUT, PIDS = WORK / 'app.in', WORK / 'app.out', WORK / 'app.pids'
+SCREEN = 'hidden' if '--check' in sys.argv else 'front'  # CI has nobody to look
 
 
-def start(mod):
-    home = WORK / f'home-{mod}'
-    shutil.rmtree(home, ignore_errors=True)  # a fresh demo every run: seeding twice would duplicate it
-    home.mkdir(parents=True)
-    for provider in SHOWCASES[mod]:
-        watane_dev(mod, 'add', str(WORK / 'mods' / provider))
-    log(f'{mod}: building and serving')
-    pages = watane_dev(mod, 'serve')['pages']
-    return {page['local']: page['url'] for page in pages if page.get('url')}
+def stop_app():
+    if PIDS.exists():
+        for pid in PIDS.read_text().split():
+            try:
+                os.killpg(int(pid), 15)
+            except (ProcessLookupError, PermissionError):
+                pass
+        PIDS.unlink()
+        time.sleep(1)
+
+
+class App:
+    """The app, detached so it outlives this script, driven over its stdin (app/src/driver.rs)."""
+
+    def __init__(self):
+        stop_app()
+        shutil.rmtree(HOME, ignore_errors=True)  # a fresh demo every run: seeding twice would duplicate it
+        HOME.mkdir(parents=True)
+        FIFO.unlink(missing_ok=True)
+        os.mkfifo(FIFO)
+        # The keeper holds the pipe open, so the app keeps running when this script ends.
+        keeper = subprocess.Popen(['sh', '-c', f'exec sleep 2147483647 > "{FIFO}"'], start_new_session=True)
+        with open(FIFO) as stdin:
+            app = subprocess.Popen([str(BIN / 'watane-app'), '--home', str(HOME), '--port', '0'],
+                                   stdin=stdin, stdout=open(OUT, 'w'), stderr=open(WORK / 'app.log', 'w'),
+                                   start_new_session=True, env=dict(os.environ, WATANE_DRIVER_SCREEN=SCREEN))
+        PIDS.write_text(f'{app.pid} {keeper.pid}')
+        self.pipe = open(FIFO, 'w')
+        self.seq, self.seen = 0, 0
+        for _ in range(300):
+            try:
+                if self.op('eval', label='main', js="document.body.dataset.ready === 'true'") == 'true':
+                    return
+            except RuntimeError:
+                pass
+            time.sleep(0.2)
+        raise SystemExit(f'the app did not start; see {WORK / "app.log"}')
+
+    def op(self, name, **fields):
+        self.seq += 1
+        self.pipe.write(json.dumps({'id': self.seq, 'op': name, **fields}) + '\n')
+        self.pipe.flush()
+        for _ in range(1200):
+            for line in OUT.read_text().splitlines():
+                if line.startswith('{') and json.loads(line).get('id') == self.seq:
+                    reply = json.loads(line)
+                    if reply.get('err'):
+                        raise RuntimeError(reply['err'])
+                    return reply.get('ok')
+            time.sleep(0.05)
+        raise RuntimeError(f'no reply to {name}')
+
+    def approve_consents(self, until):
+        """Approve each install consent the app shows, as the person would, while `until` runs."""
+        while until.poll() is None:
+            if not self.op('wait', label='consent', timeoutMs=500):
+                continue
+            for _ in range(100):  # the button turns on after a short delay
+                try:
+                    if self.op('eval', label='consent', js="String(!document.querySelector('#approve').disabled)") == '"true"':
+                        self.op('eval', label='consent', js="document.querySelector('#approve').click(); null")
+                        break
+                except RuntimeError:
+                    break
+                time.sleep(0.1)
+            time.sleep(1)
+
+    def install(self, mod):
+        log(f'{mod}: installing in the app (building it and its providers)')
+        command = subprocess.Popen([str(BIN / 'watane-dev'), 'install', '--json', '--home', str(HOME),
+                                    '--dir', str(WORK / 'mods' / mod), '--wait', '1200'],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.approve_consents(command)
+        out, err = command.communicate()
+        lines = [line for line in out.splitlines() if line.startswith('{')]
+        reply = json.loads(lines[-1]) if lines else {'ok': False, 'errors': [err[-800:]]}
+        if not reply.get('ok'):
+            raise SystemExit(f'install {mod}: {json.dumps(reply)[:1500]}')
+        return {row['local']: row['page'] for row in reply['result']['installed'] if row.get('page')}
 
 
 class Preview:
@@ -185,7 +258,10 @@ class Preview:
                                               'reads': grant['declared-reads'], 'writes': grant['declared-writes']})
 
     def enable_roles(self, space):
-        for row in self.ok('attitudes', 'api.roles', {'space': space}):
+        rows = self.ok('attitudes', 'api.roles', {'space': space})
+        for row in rows:
+            if row.get('identity', f'local/{self.mod}') != f'local/{self.mod}':
+                continue  # another installed mod's role
             self.ok('attitudes', 'owner.enable-role', {'space': space, 'identity': f'local/{self.mod}',
                                                       'name': row['name'], 'enabled': True})
 
@@ -277,30 +353,34 @@ def seed(previews):
 
 def main():
     if '--stop' in sys.argv:
-        stop_all()
-        log('previews stopped')
+        stop_app()
+        log('app stopped')
         return
     check = '--check' in sys.argv
     WORK.mkdir(parents=True, exist_ok=True)
     update_watane()
-    stop_all()
     update_mods()
-    previews = {mod: Preview(mod, start(mod)) for mod in SHOWCASES}
+    app = App()
     try:
+        urls = {}
+        for mod in SHOWCASES:
+            urls.update(app.install(mod))
+        previews = {mod: Preview(mod, urls) for mod in SHOWCASES}
         results = seed(previews)
     except BaseException:
         if check:
-            stop_all()
+            stop_app()
         raise
     print()
-    for mod, preview in previews.items():
-        print(f'  {mod:<13} {preview.urls[mod]}   space "{DEMO_SPACE[mod]}": {results[mod]}')
-        print(f'  {"":<13} {preview.urls["attitudes"]}   (its attitudes: grants, roles, records)')
+    for mod in SHOWCASES:
+        print(f'  {mod:<13} {urls[mod]}   space "{DEMO_SPACE[mod]}": {results[mod]}')
+    print(f'  {"attitudes":<13} {urls["attitudes"]}   (grants, roles, records)')
     if check:
-        stop_all()
-        log('check passed; previews stopped')
+        stop_app()
+        log('check passed; app stopped')
     else:
-        print('\n  Open a page, type its demo space into Space, and look. Stop with: demo/up.py --stop')
+        print('\n  The watane app is open with these mods installed: Mods (⇧⌘M) > a tile > Open.')
+        print('  Type a demo space into its Space field to see the demo. Quit with: demo/up.py --stop')
 
 
 if __name__ == '__main__':

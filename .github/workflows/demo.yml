@@ -1,4 +1,4 @@
-# Keeps demo/up.py working: every night, the latest mods with watane's latest release, end to end.
+# Keeps demo/up.py working: every night, watane main's app with the latest mods installed, end to end.
 name: demo
 on:
   schedule: [{cron: '30 4 * * *'}]
@@ -10,21 +10,19 @@ permissions:
 jobs:
   up:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      WATANE_DEMO: ${{ github.workspace }}/../watane-demo
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
-      - name: watane and watane-dev from the latest release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download --repo civic-tech-pioneer/watane -p 'watane-*-aarch64-apple-darwin.tar.gz' -O - | tar xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP"/watane-*/bin >> "$GITHUB_PATH"
-          rustup target add wasm32-wasip2 --toolchain stable
+      - run: rustup target add wasm32-wasip2 --toolchain stable
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.WATANE_DEMO }}/watane-target
+          key: watane-demo-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: watane-demo-${{ runner.os }}-
       - name: demo/up.py --check
-        env:
-          WATANE_DEMO_PREBUILT: '1'
-          WATANE_DEMO: ${{ runner.temp }}/watane-demo
         run: demo/up.py --check
