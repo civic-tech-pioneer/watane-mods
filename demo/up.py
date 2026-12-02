@@ -33,28 +33,24 @@ WATANE_REPO = Path(os.environ.get('WATANE_REPO', COLLECTION.parent / 'watane'))
 WORK = Path(os.environ.get('WATANE_DEMO', Path.home() / '.cache/watane-demo'))
 GITHUB = 'https://github.com/civic-tech-pioneer/'
 
-# Repo -> ref. None is the default branch's head. The P12 mock stays at the ref the mods' CI pins:
-# newer mocks carry a host WIT whose comments differ from attitudes' copy, and watane-dev then refuses
-# the pair ("provider dependency differs"). Drop the pin once the two copies agree again.
-REPOS = {
-    'attitudes': None,
-    'rating': None,
-    'ranking': None,
-    'deliberation': None,
-    'system-one': None,
-    'agentic-harness': '949037da583178af4e94df53125c97a0da9daca3',
-}
-# Folder -> the providers watane-dev must know there (folders under WORK/mods), as the mods' CI adds them.
+# Repo -> ref. None is the default branch's head.
+REPOS = {name: None for name in (
+    'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'system-one', 'agentic-harness')}
+# Folder (under WORK) -> the local providers watane-dev must know there, as the mods' CI adds them.
+# The real agent harness and System One take the places of the scripted mock and fake the mods' CI
+# uses: one home holds one mods:agent and one mods:system-one. The demos replay recorded answers, so
+# they need no live agent; real sessions need your Claude Code, and System One needs your judge key.
 PROVIDERS = {
-    'attitudes': ['agentic-harness/mock'],
+    'stage/agent': ['stage/claude-code'],
+    'mods/attitudes': ['stage/agent'],
+    'mods/rating': ['mods/attitudes'],
+    'mods/ranking': ['mods/attitudes'],
+    'mods/deliberation': ['mods/attitudes', 'stage/agent', 'mods/system-one'],
+    'mods/triage': ['mods/attitudes', 'mods/rating', 'mods/ranking'],
 }
-# The showcase mods, installed in this order, and the local providers each one's install brings along.
-SHOWCASES = {
-    'rating': ['attitudes'],
-    'ranking': ['attitudes'],
-    'deliberation': ['attitudes', 'agentic-harness/mock', 'system-one/fake'],
-}
-PROVIDERS.update(SHOWCASES)
+# Installed in this order; each install brings along its local providers (one consent each).
+INSTALL = ['mods/rating', 'mods/ranking', 'mods/deliberation', 'mods/triage', 'mods/blog-based']
+SHOWCASES = ['rating', 'ranking', 'deliberation']  # the mods with a one-click demo to load
 DEMO_SPACE = {'rating': 'rating-demo', 'ranking': 'ranking-films-demo', 'deliberation': 'demo'}
 
 
@@ -69,13 +65,13 @@ def run(*args, cwd=None, env=None, check=True):
     return done.stdout
 
 
-def watane_dev(mod, *args):
+def watane_dev(folder, *args):
     env = dict(os.environ, WATANE_HOME=str(HOME))
-    out = run(str(BIN / 'watane-dev'), *args, '--json', cwd=WORK / 'mods' / mod, env=env, check=False)
+    out = run(str(BIN / 'watane-dev'), *args, '--json', cwd=WORK / folder, env=env, check=False)
     lines = [line for line in out.strip().splitlines() if line.startswith('{')]
     reply = json.loads(lines[-1]) if lines else {'ok': False, 'errors': [out[-500:]]}
     if not reply.get('ok'):
-        raise SystemExit(f'watane-dev {" ".join(args)} in {mod}: {json.dumps(reply)[:1500]}')
+        raise SystemExit(f'watane-dev {" ".join(args)} in {folder}: {json.dumps(reply)[:1500]}')
     return reply.get('result')
 
 
@@ -132,11 +128,55 @@ def update_mods():
     for repo, ref in REPOS.items():
         sha = worktree(repo, ref, WORK / 'mods' / repo)
         log(f'{repo} {sha[:8]}' + ('' if ref is None else ' (pinned)'))
-    mock = WORK / 'mods/agentic-harness/mock/wit/world.wit'
-    shutil.copy(mock, WORK / 'mods/attitudes/wit/deps/agent/world.wit')  # as the mods' CI does
+    stage_harness()
+    # Every mod gets installed in watane main's app, so each one's copy of the host WIT is refreshed
+    # from main: copies lag by comment-only edits (the harness's did), and watane-dev refuses a provider
+    # whose copy differs from its consumer's.
+    host = WORK / 'watane/host/wit/host.wit'
+    for copy in [*WORK.glob('mods/*/wit/deps/watane-host/host.wit'), *WORK.glob('mods/*/*/wit/deps/watane-host/host.wit'),
+                 *WORK.glob('stage/*/wit/deps/watane-host/host.wit')]:
+        shutil.copy(host, copy)
+    # Each mod keeps copies of its (direct and indirect) providers' WIT in wit/deps/<name>. Refresh
+    # them from the mods installed here: the real kernel replaces the mock the copies came from.
+    worlds = {}
+    for world in [*WORK.glob('mods/*/wit/world.wit'), *WORK.glob('stage/*/wit/world.wit')]:
+        package = re.search(r'^package mods:([a-z0-9-]+)@', world.read_text(), re.M)
+        if package and 'mods/agentic-harness' not in str(world):
+            worlds[package.group(1)] = world
+    for copy in [*WORK.glob('mods/*/wit/deps/*/world.wit'), *WORK.glob('stage/*/wit/deps/*/world.wit')]:
+        source = worlds.get(copy.parent.name)
+        if source and source != copy:
+            shutil.copy(source, copy)
     for folder, providers in PROVIDERS.items():
         for provider in providers:
-            watane_dev(folder, 'add', str(WORK / 'mods' / provider))
+            watane_dev(folder, 'add', str(WORK / provider))
+
+
+def stage_harness():
+    """The agent kernel with its console, and the unchecked Claude Code provider, assembled as
+    agentic-harness's own local install does (console/test/host/stage_e.mjs). Rebuilt when it moved."""
+    harness = WORK / 'mods/agentic-harness'
+    sha = run('git', '-C', harness, 'rev-parse', 'HEAD').strip()
+    stamp = WORK / 'stage.built'
+    if stamp.exists() and stamp.read_text() == sha:
+        return
+    log(f'agentic-harness {sha[:8]}: building the kernel, the Claude Code provider and the console')
+    stage = WORK / 'stage'
+    shutil.rmtree(stage, ignore_errors=True)
+    skip = shutil.ignore_patterns('target', 'logic.wasm', 'node_modules')
+    shutil.copytree(harness / 'kernel/wasm', stage / 'agent', ignore=skip)
+    shutil.copytree(harness / 'provider', stage / 'claude-code', ignore=skip)
+    env = dict(os.environ, AGENT_KERNEL_IDENTITY='local/agent')
+    for crate, artifact, into, extra in ((harness / 'kernel', 'agent_mod', 'agent', ['-p', 'agent-mod']),
+                                         (harness / 'provider/logic', 'claude_code', 'claude-code', [])):
+        run('cargo', 'build', '-q', '--locked', '--release', '--target', 'wasm32-wasip2', *extra, cwd=crate, env=env)
+        target = json.loads(run('cargo', 'metadata', '--no-deps', '--format-version', '1', cwd=crate))['target_directory']
+        shutil.copy(Path(target) / 'wasm32-wasip2/release' / f'{artifact}.wasm', stage / into / 'logic.wasm')
+    shutil.rmtree(stage / 'claude-code/logic')  # installs the prebuilt logic, which pins the kernel identity
+    run('npm', 'ci', '--silent', cwd=harness / 'console')
+    run('npm', 'run', 'build', cwd=harness / 'console')
+    shutil.copytree(harness / 'ui', stage / 'agent/ui')
+    stamp.write_text(sha)
 
 
 # ------------------------------------------------------------------ the app
@@ -213,17 +253,17 @@ class App:
                 time.sleep(0.1)
             time.sleep(1)
 
-    def install(self, mod):
-        log(f'{mod}: installing in the app (building it and its providers)')
+    def install(self, folder):
+        log(f'{folder}: installing in the app (building it and its providers)')
         command = subprocess.Popen([str(BIN / 'watane-dev'), 'install', '--json', '--home', str(HOME),
-                                    '--dir', str(WORK / 'mods' / mod), '--wait', '1200'],
+                                    '--dir', str(WORK / folder), '--wait', '1200'],
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.approve_consents(command)
         out, err = command.communicate()
         lines = [line for line in out.splitlines() if line.startswith('{')]
         reply = json.loads(lines[-1]) if lines else {'ok': False, 'errors': [err[-800:]]}
         if not reply.get('ok'):
-            raise SystemExit(f'install {mod}: {json.dumps(reply)[:1500]}')
+            raise SystemExit(f'install {folder}: {json.dumps(reply)[:1500]}')
         return {row['local']: row['page'] for row in reply['result']['installed'] if row.get('page')}
 
 
@@ -363,8 +403,8 @@ def main():
     app = App()
     try:
         urls = {}
-        for mod in SHOWCASES:
-            urls.update(app.install(mod))
+        for folder in INSTALL:
+            urls.update(app.install(folder))
         previews = {mod: Preview(mod, urls) for mod in SHOWCASES}
         results = seed(previews)
     except BaseException:
@@ -374,7 +414,9 @@ def main():
     print()
     for mod in SHOWCASES:
         print(f'  {mod:<13} {urls[mod]}   space "{DEMO_SPACE[mod]}": {results[mod]}')
-    print(f'  {"attitudes":<13} {urls["attitudes"]}   (grants, roles, records)')
+    for local, url in urls.items():
+        if local not in SHOWCASES:
+            print(f'  {local:<13} {url}')
     if check:
         stop_app()
         log('check passed; app stopped')
