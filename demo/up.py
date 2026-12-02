@@ -36,18 +36,13 @@ GITHUB = 'https://github.com/civic-tech-pioneer/'
 # Repo -> ref. None is the default branch's head.
 REPOS = {name: None for name in (
     'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'system-one', 'agentic-harness')}
-# Folder (under WORK) -> the local providers watane-dev must know there, as the mods' CI adds them.
-# The real agent harness and System One take the places of the scripted mock and fake the mods' CI
-# uses: one home holds one mods:agent and one mods:system-one. The demos replay recorded answers, so
-# they need no live agent; real sessions need your Claude Code, and System One needs your judge key.
-PROVIDERS = {
-    'stage/agent': ['stage/claude-code'],
-    'mods/attitudes': ['stage/agent'],
-    'mods/rating': ['mods/attitudes'],
-    'mods/ranking': ['mods/attitudes'],
-    'mods/deliberation': ['mods/attitudes', 'stage/agent', 'mods/system-one'],
-    'mods/triage': ['mods/attitudes', 'mods/rating', 'mods/ranking'],
-}
+# Each mod's local providers come from the `import mods:<name>` lines of its wit/world.wit
+# (providers()), so a mod that gains one needs no edit here. The real agent harness (stage/agent)
+# and System One take the places of the scripted mock and fake the mods' CI uses: one home holds one
+# mods:agent and one mods:system-one. The demos replay recorded answers, so they need no live agent;
+# real sessions need your Claude Code, and System One needs your judge key.
+STAGED = {'agent': 'stage/agent'}  # package -> folder, where it is not mods/<package>
+STAGE_PROVIDERS = {'stage/agent': ['stage/claude-code']}
 # Installed in this order; each install brings along its local providers (one consent each).
 INSTALL = ['mods/rating', 'mods/ranking', 'mods/deliberation', 'mods/triage', 'mods/blog-based']
 SHOWCASES = ['rating', 'ranking', 'deliberation']  # the mods with a one-click demo to load
@@ -152,9 +147,22 @@ def update_mods():
         source = worlds.get(copy.parent.name)
         if source and source != copy:
             shutil.copy(source, copy)
-    for folder, providers in PROVIDERS.items():
+    for folder, providers in providers_of().items():
         for provider in providers:
             watane_dev(folder, 'add', str(WORK / provider))
+
+
+def providers_of():
+    """Folder (under WORK) -> the local providers watane-dev must know there, in REPOS order."""
+    found = dict(STAGE_PROVIDERS)
+    for repo in REPOS:
+        world = WORK / 'mods' / repo / 'wit/world.wit'
+        if repo == 'agentic-harness' or not world.exists():
+            continue
+        names = sorted(set(re.findall(r'^\s*import mods:([a-z0-9-]+)', world.read_text(), re.M)))
+        if names:
+            found[f'mods/{repo}'] = [STAGED.get(name, f'mods/{name}') for name in names]
+    return found
 
 
 def stage_harness():
