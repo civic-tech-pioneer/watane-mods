@@ -351,17 +351,10 @@ def click_demo(page, preview, space, button, done):
 
 
 def seed_rating(page, preview, space):
-    click_demo(page, preview, space, 'Rate twelve ideas · demo', 'section:has-text("Recorded demo handoff") code')
-    handoff = page.locator('section').filter(has_text='Recorded demo handoff').first
-    items = [code.text_content() for code in handoff.locator('code').all()]
-    links = [link.get_attribute('href') for link in handoff.locator('a[download]').all()]
-    preview.ok('attitudes', 'owner.demo-space', {'space': space, 'enabled': True})
-    root = WORK / 'mods/rating/ui-src/public'
-    for link, item in zip(links, items):
-        cassette = json.loads((root / link.lstrip('./')).read_text())
-        preview.ok('attitudes', 'owner.replay', {'space': space, 'identity': cassette['identity'],
-                                                'name': cassette['role'], 'item': item, 'value': cassette['answer']})
-    return f'{len(items)} recorded ratings'
+    # Since S283 the page replays its own 36 recorded ratings into an empty space: no owner replay here.
+    click_demo(page, preview, space, 'Rate twelve ideas · demo',
+               '[role=status]:has-text("Demo ready"), [role=status]:has-text("already ran")')
+    return '36 recorded ratings (replayed by the page)'
 
 
 def seed_ranking(page, preview, space):
