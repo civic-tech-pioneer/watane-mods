@@ -12,3 +12,7 @@ then sync each project and commit there. `factory/bin/adopt.sh` sets a new proje
 
 `initiatives/` holds one ledger per initiative that spans projects, written only by the decompose skill
 (the plugin's `decompose`, a Mac-only user skill like the deputy; charters in `projects.toml`).
+
+`demo/up.py` is the one command for the showcase demo: watane main, the latest mods, providers
+wired, grants approved and each page's one-click demo loaded with its recorded agent answers. The
+`demo` workflow runs it every night against watane's latest release (`--check`).

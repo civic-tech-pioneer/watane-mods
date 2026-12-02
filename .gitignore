@@ -2,4 +2,6 @@
 /*/
 !/factory/
 !/initiatives/
+!/demo/
+!/.github/
 .DS_Store
