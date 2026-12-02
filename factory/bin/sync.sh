@@ -14,7 +14,26 @@ for s in foreman spec-adopt spec-change spec-check; do
   rm -rf "$P/.claude/skills/$s"; cp -R "$PLUGIN/skills/$s" "$P/.claude/skills/"
 done
 cp "$F"/agents/*.md "$P/.claude/agents/"  # only the factory's own names: a project's other agents stay
+OLDV=$(cat "$P/.claude/factory/VERSION" 2>/dev/null) || OLDV=
 rm -rf "$P/.claude/factory"; mkdir -p "$P/.claude/factory"
+[ -z "$OLDV" ] || echo "$OLDV" >"$P/.claude/factory/VERSION.old"
 cp "$F"/scripts/*.sh "$PLUGIN"/scripts/*.sh "$F/README.md" "$F/implementer.md" "$F/review-lead.md" "$F/config.example.toml" "$P/.claude/factory/"
-cp "$F/ci/factory-ci.yml" "$P/.github/workflows/factory-ci.yml"
-echo "factory $(git -C "$F" rev-parse --short HEAD) plugin $(git -C "$PLUGIN" rev-parse --short HEAD)" > "$P/.claude/factory/VERSION"
+# factory-ci.yml may hold the project's own steps (sibling checkouts, a browser): the template's change
+# since the last sync is merged into it (git merge-file), never written over it. On a conflict the
+# project's file stays, `ci` in VERSION keeps the old base, and the conflict is printed to stderr.
+CI=$P/.github/workflows/factory-ci.yml NOW=$(git -C "$F" rev-parse --short HEAD)
+BASE=$(awk '{ b = $2; for (i = 1; i < NF; i++) if ($i == "ci") b = $(i + 1); print b }' \
+  "$P/.claude/factory/VERSION.old" 2>/dev/null) || BASE=
+KEEP=$NOW
+if [ ! -f "$CI" ] || cmp -s "$CI" "$F/ci/factory-ci.yml"; then
+  cp "$F/ci/factory-ci.yml" "$CI"
+elif [ -n "$BASE" ] && git -C "$F" show "$BASE:factory/ci/factory-ci.yml" >"$P/.ci-base" 2>/dev/null; then
+  cp "$CI" "$P/.ci-mine"
+  if git merge-file -q "$P/.ci-mine" "$P/.ci-base" "$F/ci/factory-ci.yml"; then cp "$P/.ci-mine" "$CI"; else
+    KEEP=$BASE; echo "sync.sh: factory-ci.yml: the project's own steps conflict with the template's change since $BASE; kept the project's file: merge it by hand" >&2
+  fi
+else
+  KEEP=${BASE:-none}; echo "sync.sh: factory-ci.yml differs from the template and has no recorded base; kept the project's file: merge it by hand" >&2
+fi
+rm -f "$P/.ci-base" "$P/.ci-mine" "$P/.claude/factory/VERSION.old"
+echo "factory $NOW plugin $(git -C "$PLUGIN" rev-parse --short HEAD) ci $KEEP" > "$P/.claude/factory/VERSION"
