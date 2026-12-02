@@ -3,7 +3,8 @@
 # for every slice (every open PR from a slice/* branch, every slice/* branch without a PR) in the repos
 # (default civic-tech-pioneer/watane and civic-tech-pioneer/agentic-harness). Every 120 s it compares
 # them with <state file> and exits 0 on a wake: a PR opened, closed or merged; a new PR comment; a head
-# commit whose subject starts with DELIVERED or BLOCKED or holds `rN: answers`; a PR's checks going from
+# commit whose subject starts with DELIVERED or BLOCKED or holds `rN: answers`, or a PR body that comes
+# to start with DELIVERED or BLOCKED (where a Codex team reports); a PR's checks going from
 # some pending to all done; a slice branch gone. Any other push, or one check of several finishing,
 # only updates the state. Output: one line per waking slice, then the details (comments, commit
 # messages, checks). An empty or missing state file is a baseline: it records everything, prints
@@ -19,21 +20,23 @@ CI='(.statusCheckRollup // []) as $c | if ($c|length) == 0 then "none" elif any(
   (.status // "COMPLETED") != "COMPLETED" or .state == "PENDING" or .state == "EXPECTED")
   then "pending" else "done" end'
 
-# One pass: writes $DIR/cur, lines `repo branch pr|- head comments ci`; fails on any gh error.
+# One pass: writes $DIR/cur, lines `repo branch pr|- head comments ci body`; fails on any gh error.
+# body is 1 when the PR body starts with DELIVERED or BLOCKED, else 0.
 scan() {
   : >"$DIR/cur"
   for R; do
     gh pr list -R "$R" --state open --limit 300 \
-      --json headRefName,number,state,headRefOid,comments,statusCheckRollup \
+      --json headRefName,number,state,headRefOid,comments,statusCheckRollup,body \
       --jq ".[] | select(.headRefName | startswith(\"slice/\")) | \"$R \(.headRefName) \(.number) \
-\(.headRefOid) \(.comments | length) \($CI)\"" \
+\(.headRefOid) \(.comments | length) \($CI) \
+\(if ((.body // \"\") | test(\"^(DELIVERED|BLOCKED)\")) then 1 else 0 end)\"" \
       >"$DIR/prs" || return 1
     gh api --paginate "repos/$R/git/matching-refs/heads/slice/" \
       --jq '.[] | "\(.ref | ltrimstr("refs/heads/")) \(.object.sha)"' >"$DIR/refs" || return 1
     cat "$DIR/prs" >>"$DIR/cur"
     while read -r B H; do
       awk -v b="$B" '$2 == b { f = 1 } END { exit !f }' "$DIR/prs" && continue
-      echo "$R $B - $H 0 none" >>"$DIR/cur"
+      echo "$R $B - $H 0 none 0" >>"$DIR/cur"
     done <"$DIR/refs"
   done
 }
@@ -42,8 +45,8 @@ wake() { echo "$R $B: $1" >>"$DIR/lines"; }
 compare() {
   : >"$DIR/lines"; : >"$DIR/details"
   while read -r L; do
-    set -- $L; R=$1 B=$2 N=$3 H=$4 C=$5 S=$6
-    P=$(old "$R" "$B"); set -- $P; PN=${3:-} PH=${4:-} PC=${5:-0} PS=${6:-}
+    set -- $L; R=$1 B=$2 N=$3 H=$4 C=$5 S=$6 D=${7:-0}
+    P=$(old "$R" "$B"); set -- $P; PN=${3:-} PH=${4:-} PC=${5:-0} PS=${6:-} PD=${7:-0}
     if [ "$N" != - ] && [ "$PN" != "$N" ]; then
       [ -n "$PN" ] && [ "$PN" != - ] && closed "$PN"
       wake "PR $N opened"; continue
@@ -60,6 +63,11 @@ compare() {
       wake "$((C - PC)) new comment(s)"
       { echo "== $R $B: new comments on PR $N"; gh pr view "$N" -R "$R" --json comments --jq \
         ".comments[$PC:][] | \"-- by \(.author.login):\n\(.body | split(\"\n\")[:40] | join(\"\n\"))\""; } >>"$DIR/details"
+    fi
+    if [ "$N" != - ] && [ "$D" = 1 ] && [ "$PD" != 1 ]; then
+      wake "PR body: $(gh pr view "$N" -R "$R" --json body --jq '.body | split("\n")[0]' 2>/dev/null)"
+      { echo "== $R $B: body of PR $N"; gh pr view "$N" -R "$R" --json body --jq \
+        '.body | split("\n")[:40] | join("\n")'; } >>"$DIR/details"
     fi
     if [ "$PS" = pending ] && [ "$S" = "done" ]; then
       wake "checks done"
