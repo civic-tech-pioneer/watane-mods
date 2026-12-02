@@ -5,7 +5,8 @@
 # them with <state file> and exits 0 on a wake: a PR opened, closed or merged; a new PR comment; a head
 # commit whose subject starts with DELIVERED or BLOCKED or holds `rN: answers`, or a PR body that comes
 # to start with DELIVERED or BLOCKED (where a Codex team reports); a PR's checks going from
-# some pending to all done; a slice branch gone. Any other push, or one check of several finishing,
+# some pending to all done; a slice branch gone; the factory template changing (then run
+# factory/bin/sync-all.sh; WATCH_TEMPLATE lists the repo:path pairs). Any other push, or one check of several finishing,
 # only updates the state. Output: one line per waking slice, then the details (comments, commit
 # messages, checks). An empty or missing state file is a baseline: it records everything, prints
 # `baseline: <n> slices` and goes on watching, or exits 0 at once when <max seconds> is 0. With <max
@@ -85,14 +86,32 @@ closed() {
   ST=$(gh pr view "$1" -R "$R" --json state --jq .state 2>/dev/null) || ST=CLOSED
   wake "PR $1 $ST"
 }
+# The factory template: the last commit on each path sync.sh copies from. A change wakes once, with
+# the command that carries it into every project; a gh error leaves it for the next loop.
+TEMPLATE=${WATCH_TEMPLATE:-civic-tech-pioneer/watane-mods:factory mboogerd/claude-plugin:scripts
+  mboogerd/claude-plugin:skills/foreman mboogerd/claude-plugin:skills/spec-adopt
+  mboogerd/claude-plugin:skills/spec-change mboogerd/claude-plugin:skills/spec-check}
+template() {
+  NEW=
+  for x in $TEMPLATE; do
+    S=$(gh api "repos/${x%%:*}/commits?path=${x#*:}&per_page=1" --jq '.[0].sha[0:8]') || return 0
+    NEW="$NEW$S "
+  done
+  OLD=$(cat "$STATE.template" 2>/dev/null) || OLD=; echo "$NEW" >"$STATE.template"
+  [ -n "$OLD" ] && [ "$OLD" != "$NEW" ] &&
+    echo "factory template changed: run watane-mods factory/bin/sync-all.sh" >>"$DIR/lines"
+  return 0
+}
 
 while :; do
   if scan "$@" 2>/dev/null; then
     if [ -n "${BASE:-}" ]; then
+      : >"$DIR/lines"; template 2>/dev/null
       cp "$DIR/cur" "$STATE"; BASE=
       echo "baseline: $(wc -l <"$STATE" | tr -d ' ') slices"; [ "$MAX" = 0 ] && exit 0
     else
       if compare 2>/dev/null; then
+        template 2>/dev/null
         cp "$DIR/cur" "$STATE"; [ -s "$DIR/lines" ] && { cat "$DIR/lines" "$DIR/details"; exit 0; }
       fi
     fi

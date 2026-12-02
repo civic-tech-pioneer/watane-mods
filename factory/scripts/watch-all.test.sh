@@ -17,7 +17,7 @@ set -- $K
 case "$1 $2" in
   "pr list") F=$R.prs ;; "pr view") F=$R.pr$3 ;;
   api\ *) case $2 in */matching-refs/*) F=$(echo "$2" | cut -d/ -f2-3 | tr / _).refs ;;
-            */commits/*) F=commit.${2##*/} ;; esac ;;
+            */commits/*) F=commit.${2##*/} ;; */commits\?*) F=tpl ;; esac ;;
 esac
 [ -f "$FX/$F" ] || exit 1
 jq -r "$Q" "$FX/$F"
@@ -80,4 +80,11 @@ run; check "PR merged: wake" 0 "slice/s1: PR 1 MERGED"
 refs slice/s3=ccc
 run; check "branch gone: wake" 0 "slice/s2: branch gone"
 run; check "quiet again" 3 "^timer"
+export WATCH_TEMPLATE=o/t:factory
+echo '[{"sha":"1111111122"}]' >"$FX/tpl"
+run; check "template first seen: no wake" 3 "^timer"
+echo '[{"sha":"3333333344"}]' >"$FX/tpl"
+run; check "template changed: wake" 0 "factory template changed: run watane-mods factory/bin/sync-all.sh"
+run; check "  template wakes once" 3 "^timer"
+rm "$FX/tpl"; run; check "template gh error: no wake" 3 "^timer"
 [ $FAIL = 0 ] && echo "all passed"; exit $FAIL
