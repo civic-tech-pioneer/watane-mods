@@ -83,6 +83,12 @@ def source(repo):
     return bare
 
 
+def git_store(path):
+    """The repository a checkout or worktree stores its objects in, as an absolute path."""
+    out = run('git', '-C', path, 'rev-parse', '--path-format=absolute', '--git-common-dir', check=False)
+    return Path(out.strip()).resolve() if out.strip() else None
+
+
 def worktree(repo, ref, into):
     """A detached worktree at ref (default: origin's default branch), reset on every run."""
     src = source(repo)
@@ -92,6 +98,11 @@ def worktree(repo, ref, into):
         head = run('git', '-C', src, 'symbolic-ref', '-q', 'refs/remotes/origin/HEAD', check=False).strip()
         ref = head or 'origin/main'
     sha = run('git', '-C', src, 'rev-parse', ref + '^{commit}').strip()
+    if (into / '.git').exists() and git_store(into) != git_store(src):
+        # A worktree of another repo (an earlier run cloned into WORK before your checkout existed,
+        # or the other way round): it lacks sha, so start it afresh from src.
+        log(f'{repo}: {into} belongs to another clone, recreating it')
+        shutil.rmtree(into)
     if not (into / '.git').exists():
         into.parent.mkdir(parents=True, exist_ok=True)
         run('git', '-C', src, 'worktree', 'prune')
