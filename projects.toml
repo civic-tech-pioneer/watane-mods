@@ -133,7 +133,7 @@ owns = [
 ]
 never = ["no votes that bind anyone, no tokens, no money", "no moderation for everyone", "no chat", "no agent that signs for a person", "no dependency between the basic capabilities; composing them belongs to a higher level"]
 provides = ["attitudes: subjects, attitudes, drafts, lenses, worklist claims, changed events", "attitudes-agg: the aggregate contract and the recompute engine (a crate)", "the shared UI kit: all pages share one visual language, so an app that composes them looks like one app", "replay of a capability's recorded demo cassette into demo spaces"]
-consumes = ["agentic-harness: roles as agent profiles", "watane: W1 to W4 at stage 5", "computenet-next: the incremental engine, later"]
+consumes = ["agentic-harness: roles as agent profiles", "watane: general capabilities (files, network, processes, grants)", "computenet-next: the incremental engine, later"]
 
 [rating]
 path = "rating"
