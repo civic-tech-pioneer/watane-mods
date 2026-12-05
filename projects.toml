@@ -12,13 +12,14 @@ path = "../watane"
 remote = "https://github.com/civic-tech-pioneer/watane"
 status = "active"
 vision = "spec/VISION.md"
-charter_from = "25ab1efc"
+charter_from = "b53651f1"
 owns = [
   "an empty host that people fill with their own mods",
   "a narrow substrate: a runtime that connects mods through typed interfaces, safe installation of other people's work, and a way to find that work",
+  "watane stays a thin layer between the operating system and the mods: the mods do the work wherever they can, and watane adds only the general capabilities that mods cannot provide themselves",
   "one host, a desktop app around it, and maker tools",
   "each person publishes mods to a personal channel; publication can use any untrusted static host that the maker chooses",
-  "a person can run a stranger's mod without risk to their data or their other mods; each authority is explicit, minimal and visible, and the person can withdraw it",
+  "a person can run a stranger's mod without risk to their data or their other mods; each authority is explicit, minimal and visible, and the person can withdraw it; where a safer route exists, watane shows it and steers toward it, and leaves the stronger grant to the person",
   "after the first version: own machines keep each other current directly (step 8), extension points (step 9), managing mods as a function of the host (step 10)",
 ]
 # not explicit in the vision: that the agent layer's small host part (process, credentials, consent)
