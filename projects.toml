@@ -218,10 +218,10 @@ consumes = ["attitudes"]
 [context-editor]
 path = "context-editor"
 remote = "https://github.com/civic-tech-pioneer/context-editor"
-status = "incubating"
+status = "active"
 vision = "design/VISION.md"
 charter_from = "0d33a3b"
-# vision accepted 2026-12-06; not adopted by the factory yet (no adopt.sh run)
+# vision accepted and adopted by the factory 2026-12-06 (context-editor#1)
 owns = [
   "a person changes their context by speaking; what they say becomes the smallest set of edits, removals and creates that matches it",
   "each change links back to what the person said; what they said is kept as an append-only log that never changes; the context is a view over it",
