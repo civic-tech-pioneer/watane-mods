@@ -214,3 +214,27 @@ owns = ["for each need, who could help; the gap; supply and demand per tag"]
 never = ["no money, prices, credits or balances", "no reputation scores", "never assigns anyone to anything"]
 provides = []
 consumes = ["attitudes"]
+
+[context-editor]
+path = "context-editor"
+remote = "https://github.com/civic-tech-pioneer/context-editor"
+status = "incubating"
+vision = "design/VISION.md"
+charter_from = "0d33a3b"
+# vision accepted 2026-12-06; not adopted by the factory yet (no adopt.sh run)
+owns = [
+  "a person changes their context by speaking; what they say becomes the smallest set of edits, removals and creates that matches it",
+  "each change links back to what the person said; what they said is kept as an append-only log that never changes; the context is a view over it",
+  "when a person reconsiders, the fragment gets a new version; the latest version is what a person sees by default",
+  "the kinds of fragments and the kinds of relations between them are the person's to choose",
+  "when a person wants something done in an exact way, they define exactly what the agent gets: what is given directly, what may be followed, and what is out of reach",
+  "what an agent or a person receives is ordered, and the same fragments can be ordered differently for different readers and tasks",
+]
+never = [
+  "the context never changes in a way that does not trace back to something the person said or did",
+  "the editor never limits fragments or relations to a fixed list of kinds; a preset only suggests",
+  "what an agent receives from an exact context holds nothing beyond what the person sees in it",
+  "the editor never records or keeps the person's voice; it works from text",
+]
+provides = []
+consumes = ["watane", "agentic-harness"]
