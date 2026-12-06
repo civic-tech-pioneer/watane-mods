@@ -26,7 +26,7 @@
 | CE5 | context-editor | E5: labels: F-REL-1, F-REL-2, F-REL-3 | owns "the kinds of fragments and the kinds of relations between them are the person's to choose" | E1 | as E1 | agreed | |
 | CE6 | context-editor | E6: lenses, cuts, order, copy: F-LNS-1 to F-LNS-3, F-PCK-1 to F-PCK-5, F-PCK-7 to F-PCK-9; its first task proves copy to the clipboard from the mod's page in the real app (W-copy) | owns "when a person wants something done in an exact way, they define exactly what the agent gets ..."; "what an agent or a person receives is ordered ..." | E1 | as E1 | agreed | |
 | CE1 to CE6 | agentic-harness | A1: nothing new: `mods:agent@0.1.0` `sessions` as built (C5): a tool-less text turn in a profile the mod offers and the participant allows; failure as typed `start` errors or `idle {failed}`; the mock harness answers from a script | owns "the capabilities other mods rely on: sessions, asks, consent, limits, resume, both backends" | none | no | done (existing) | |
-| CE1 to CE6 | agentic-harness | A2: the kernel and the backend a participant needs for their plan, published as releases on a channel, installable in the watane app like any participant's mod | owns "the kernel mods:agent with its console, in this repository"; "the providers, profiles and skills, as mods and offers that others can find, run and derive from" | none | no | proposed (round 2 pending, 2026-12-06) | |
+| CE1 to CE6 | agentic-harness | A2 (narrowed round 2): the kernel and the Claude provider (`claude-code`) published as released mods on a channel, installable in the watane app (v0.1.4 or later), with C5's conformance run against the installed release; ChatGPT needs no separate mod (the kernel's own loop). A separate OpenAI backend mod, a checked provider and a recurring release process stay off | owns "the kernel mods:agent with its console, in this repository"; "the providers, profiles and skills, as mods and offers that others can find, run and derive from" | none | no | agreed (round 2, 2026-12-06, NARROW); waits on the human: which publisher identity and channel | |
 | CE1 to CE6 | watane | W1: nothing new: state storage (get, put, delete; the mod keeps its own key scheme; 4 MiB per value, 256 MiB per mod), live page events, a Call grant on mods:agent | owns "watane adds only the general capabilities that mods cannot provide themselves" | none | no | done (existing) | |
 
 ## Demands
@@ -42,7 +42,7 @@
 | id | provider | consumer | text | contract tests | status |
 |---|---|---|---|---|---|
 | C-agent | agentic-harness | context-editor | C5 as built: `mods:agent@0.1.0` `sessions`; `start(key, profile, overlay, input)`, the answer read from the session's `message` entries until the `turn` entry ends `idle`; failure as `start` errors or `idle {failed {error}}`; a profile the mod offers and the participant allows | C5 conformance (case 86, AGT-J7), run against the kernel and the mock harness | agreed (round 1, 2026-12-06) |
-| C-rel | agentic-harness | context-editor | the kernel is installable from a published release and exports `mods:agent@0.1.0` `sessions` as C5 says | the C5 conformance suite against the installed release | proposed |
+| C-rel | agentic-harness | context-editor | the kernel (and the Claude provider) is installable from a published release and exports `mods:agent@0.1.0` `sessions` as C5 says | the C5 conformance suite against the installed release | agreed |
 
 ## Decisions
 
@@ -51,9 +51,10 @@
 
 ## Open questions
 
-- agentic-harness: A2 (round 2 pending).
+- the human: who publishes the agent layer's release (A2), under which identity and on which channel; asked through a human-gate issue in agentic-harness.
 - watane / context-editor: copy from a mod page (W-copy), proven in E6.
 
 ## Routing log
 
 - 2026-12-06 ~15:50 UTC (Deputy Scissors, decompose new initiative): INTENT + SPLIT. Consult round 1: context-editor ACCEPT E1 to E6, NEED none beyond C-agent; agentic-harness ACCEPT A1, flags no release (D-CE2); watane ACCEPT W1 nothing new, flags clipboard untested. Routed: context-editor (E1 ready on the mock: its deputy is me, sketch in its PLAN.md); agentic-harness (A2 round 2). Not routed: watane (nothing new; W-copy only if E6 fails), other projects (no owns match). Ledger: initiatives/context-editor.md
+- 2026-12-06 ~16:00 UTC (Deputy Scissors): round 2 agentic-harness NARROW A2 to kernel + claude-code provider (remainder needed by no story, so it stands). Routed: agentic-harness (A2 agreed, its deputy is me; waits on the human's publisher answer); context-editor (S407 sketched for E1). Not routed: watane (nothing new).
