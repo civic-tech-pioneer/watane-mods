@@ -84,7 +84,7 @@ Agents do not feel time pass. These checkpoints stand in for that feeling:
 
 A cloud slice has two teams of two vendors (Claude and Codex), and the slice's pull request is the
 only channel between them. The deputy, on the Mac, dispatches every round and picks who
-builds (the deputy skill, "Who builds, who reviews": Codex two slices in three).
+builds (the deputy skill, "Who builds, who reviews": Codex builds every slice).
 
 | Team | Who | Does | Ends each round with |
 |---|---|---|---|
