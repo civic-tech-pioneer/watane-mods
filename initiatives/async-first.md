@@ -174,3 +174,4 @@ part in flight). AF3 and AF2 start once M2 is done.
   Not routed: triage (no part), vault (V-R waits on A4, A5; no deputy lane; ledger only), gateway
   (ST7b in collective-stack, Decision only), slots and match (parked). Ledger:
   initiatives/async-first.md
+- 2026-12-08 (decompose): STATUS routing: Deputy Rock handed the mods' hand-off over to Deputy Paper, which now holds it. Routed: nobody new. Ledger: initiatives/async-first.md
