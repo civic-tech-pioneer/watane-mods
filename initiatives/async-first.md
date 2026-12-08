@@ -63,8 +63,9 @@ durable requests or system-one's start/poll/expiry until the design lands.
 
 ## Open questions
 
-- the human: Door H points H1, turning on component-model async in the sandbox
-  ([watane#526](https://github.com/civic-tech-pioneer/watane/issues/526)), and H2, gateway's VISION
+- the human: Door H point H1, turning on component-model async in the sandbox, is answered
+  ("Yes, option (a)", [watane#526](https://github.com/civic-tech-pioneer/watane/issues/526)): on after
+  A1, in A3, on the newest patched wasmtime. Open: H2, gateway's VISION
   forwarding lines ([watane#527](https://github.com/civic-tech-pioneer/watane/issues/527)). O-1 is decided ("Remove fuel and time, keep memory.", watane#521); its
   removal slice S433 is watane's own, before A3.
 - the human may veto Door C points C1 to C11 of S434 ([watane#528](https://github.com/civic-tech-pioneer/watane/issues/528)).
