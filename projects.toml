@@ -81,7 +81,7 @@ path = "agentic-harness"
 remote = "https://github.com/civic-tech-pioneer/agentic-harness"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "fd66e61"
+charter_from = "3816147"
 owns = [
   "the agent layer: a mod can run agent sessions on the participant's own subscriptions, Claude and ChatGPT, with no API key, no watane account and no operator",
   "the kernel mods:agent with its console, in this repository",
@@ -99,7 +99,6 @@ never = [
   "never an agent that approves",
   "never a modified or impersonated vendor client",
   "never a judge as a boundary",
-  "never waiting inside a call",
   "never one vendor's protocol as the client's",
   "never a console with powers a client lacks",
   "never a console ahead of its backend",
@@ -186,9 +185,9 @@ path = "system-one"
 remote = "https://github.com/civic-tech-pioneer/system-one"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "d71f21a"
+charter_from = "b9cb146"
 owns = ["decision-making models as a capability: the one mod that reaches the participant's System One models (Jev first) through the host's account, and the typed interfaces other mods call under a grant", "the contract tests and a scripted fake that each interface's consumers build against"]
-never = ["never a boundary: a judgment is content, it never approves a grant, an install or a consent", "never a key in a mod: the host keeps it", "never a host change: it runs on the host's accounts, grants and timers as they are", "never waiting inside a call", "never one vendor's protocol as the interface", "never a statement in a person's name"]
+never = ["never a boundary: a judgment is content, it never approves a grant, an install or a consent", "never a key in a mod: the host keeps it", "never a host change: it runs on the host's accounts, grants and timers as they are", "never one vendor's protocol as the interface", "never a statement in a person's name"]
 provides = ["judge (collective-stack C8): a claim and its basis in; a verdict, a score in [0, 1] and reasons out; later interfaces as stories need them"]
 consumes = ["watane: the host account `judge` keyed by this mod (host 19.4), call grants (pkg 4.5), durable timers (host 19.6), the scripted judge (host 19.9)"]
 
