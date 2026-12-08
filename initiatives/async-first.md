@@ -174,3 +174,4 @@ part in flight). AF3 and AF2 start once M2 is done.
   initiatives/async-first.md
 - 2026-12-08 (decompose): STATUS routing: Deputy Rock handed the mods' hand-off over to Deputy Paper, which now holds it. Routed: nobody new. Ledger: initiatives/async-first.md
 - 2026-12-08 (decompose): ANSWER agentic-harness#282 recorded; charters of agentic-harness and system-one re-derived (never line removed). Routed: Deputy Paper (M1 and M2 no longer wait on #282; one line). Not routed: watane via Deputy Scissors (no change to what it delivers), the other mods (their parts build on M1 or M2 as before). watane-mods#43 still open, superseded by main. Ledger: initiatives/async-first.md
+- 2026-12-08 (decompose): STATUS routing: Deputy Paper handed the mods' hand-off, with the #282 update, to Deputy Rock, which now runs the watane factory; later updates go to Rock directly. Routed: nobody new. Ledger: initiatives/async-first.md
