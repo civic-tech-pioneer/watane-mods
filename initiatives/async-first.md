@@ -68,7 +68,8 @@ durable requests or system-one's start/poll/expiry until the design lands.
   A1, in A3, on the newest patched wasmtime. Open: H2, gateway's VISION
   forwarding lines ([watane#527](https://github.com/civic-tech-pioneer/watane/issues/527)). O-1 is decided ("Remove fuel and time, keep memory.", watane#521); its
   removal slice S433 is watane's own, before A3.
-- the human may veto Door C points C1 to C11 of S434 ([watane#528](https://github.com/civic-tech-pioneer/watane/issues/528)).
+- Door C points C1 to C11 of S434 are accepted: the human said "lgtm" on 2026-12-08 after a summary that
+  named C2, C3 and C9 ([watane#528](https://github.com/civic-tech-pioneer/watane/issues/528)).
 
 ## Routing log
 
