@@ -12,14 +12,15 @@ path = "../watane"
 remote = "https://github.com/civic-tech-pioneer/watane"
 status = "active"
 vision = "spec/VISION.md"
-charter_from = "b53651f1"
+charter_from = "f5a07ea2"
 owns = [
   "an empty host that people fill with their own mods",
   "a narrow substrate: a runtime that connects mods through typed interfaces, safe installation of other people's work, and a way to find that work",
   "watane stays a thin layer between the operating system and the mods: the mods do the work wherever they can, and watane adds only the general capabilities that mods cannot provide themselves",
   "one host, a desktop app around it, and maker tools",
   "each person publishes mods to a personal channel; publication can use any untrusted static host that the maker chooses",
-  "a person can run a stranger's mod without risk to their data or their other mods; each authority is explicit, minimal and visible, and the person can withdraw it; where a safer route exists, watane shows it and steers toward it, and leaves the stronger grant to the person",
+  "a person can run a stranger's mod without risk to their data, or to the data and authority of their other mods; each authority is explicit, minimal and visible, and the person can withdraw it; where a safer route exists, watane shows it and steers toward it, and leaves the stronger grant to the person",
+  "each person sets their own appetite for risk, and watane gives them the tools to manage it: first grants, which protect what lies within the system; how much of the device a mod uses stays outside them for now (V5; trade-off: V3 beats V5 for protections against how much of the device a mod uses)",
   "after the first version: own machines keep each other current directly (step 8), extension points (step 9), managing mods as a function of the host (step 10)",
 ]
 # not explicit in the vision: that the agent layer's small host part (process, credentials, consent)
@@ -124,7 +125,7 @@ path = "attitudes"
 remote = "https://github.com/civic-tech-pioneer/attitudes"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "7b548f7"
+charter_from = "bb2c8d2"
 owns = [
   "every perspective is one attitude: author, subject, kind, value, basis, provenance",
   "subjects any mod can reference; people and agent voices side by side",
@@ -255,8 +256,8 @@ path = "gateway"
 remote = "https://github.com/civic-tech-pioneer/gateway"
 status = "incubating"
 vision = "design/VISION.md"
-charter_from = "5839a01"
+charter_from = "c1fd736"
 owns = ["credentialed HTTPS for other mods: routes from host to header, the scope check per caller, and the forwarded stream", "the public `secrets:gateway` interface, its contract tests, and a scripted fake that consumers' previews use"]
-never = ["never a credential in an item, an error, a log or a page", "never a request to a host that the caller's approved scope does not name", "never a store of secrets: values come from a vault at each use", "never one vendor's protocol: the request is the `https-stream` request"]
+never = ["never a credential in an item, an error, a log or a page", "never a request to a host that the caller's approved scope does not name", "never a store of secrets: values come from a vault at each use", "never one vendor's protocol: the request is a `wasi:http` request"]
 provides = ["`secrets:gateway` `send` (collective-stack contract C12, proposed)"]
-consumes = ["vault: `secrets:vault` `read` with scope `*`", "watane: `https-stream` with credential headers, a grant to any HTTPS host (F-RUN-7, watane#480), the request scope a provider reads for its caller (F-VAULT-4), streams, `caller`, a page"]
+consumes = ["vault: `secrets:vault` `read` with scope `*`", "watane: `wasi:http@0.3` to granted hosts, the new any-HTTPS-host grant (F-RUN-7, watane#480), the request scope a provider reads for its caller (F-VAULT-4), `caller`, a page; built on `watane:host@0.2.0` directly, never on `0.1.0`"]
