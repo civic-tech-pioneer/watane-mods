@@ -1,0 +1,9 @@
+# Codex Cloud environments by the name a project's factory/config.toml gives as codex_env, mapped
+# to the id `codex exec --cloud --env` needs (deputy skill, dispatch.md 4c). The CLI resolves no
+# names. To find an id: in ~/.codex/config.toml set tui_multi_backend = true under [features] and a
+# key for tui.keymap.global.choose_cloud_environment, run codex, press ctrl-x b until it shows
+# Cloud, press that key and pick; the id lands under [tui.default_cloud_environments].
+# Kept here, not in the projects' configs: this repository is private, the projects are public.
+
+# All the collection's repositories and watane (picked 2026-12-09).
+watane = "e3e8e4d8-de92-4871-a1f7-08280372d99b~asenvcfg_83b0a26a1d80819190746cbfcc8a0893"
