@@ -46,7 +46,7 @@ STAGE_PROVIDERS = {'stage/agent': ['stage/claude-code']}
 # Installed in this order; each install brings along its local providers (one consent each).
 INSTALL = ['mods/rating', 'mods/ranking', 'mods/deliberation', 'mods/triage', 'mods/blog-based']
 SHOWCASES = ['rating', 'ranking', 'deliberation']  # the mods with a one-click demo to load
-DEMO_SPACE = {'rating': 'rating-demo', 'ranking': 'ranking-films-demo', 'deliberation': 'demo'}
+DEMO_SPACE = {'rating': 'rating-demo', 'ranking': 'ranking-films-demo', 'deliberation': 'demo-preview'}
 
 
 def log(message):
@@ -375,12 +375,11 @@ def seed_ranking(page, preview, space):
 
 
 def seed_deliberation(page, preview, space):
-    click_demo(page, preview, space, 'Start demo', '.demo-preview [role=status] code')
-    item = page.locator('.demo-preview [role=status] code').first.text_content()
-    preview.ok('attitudes', 'owner.demo-space', {'space': space, 'enabled': True})
-    for name in ('cassette', 'judge'):
-        preview.replay(space, json.loads((WORK / f'mods/deliberation/ui/demo/{name}.json').read_text()), item)
-    return 'proposer and judge replayed'
+    # Since S386 the offline preview's run-demo replays the recorded proposer and judge itself, into
+    # the preview space typed on the page, and opens the question: no owner replay here.
+    page.fill('#preview-space', space)
+    click_demo(page, preview, space, 'Start offline preview', '#govern-title')
+    return 'recorded proposer and judge (replayed by the page)'
 
 
 SEEDS = {'rating': seed_rating, 'ranking': seed_ranking, 'deliberation': seed_deliberation}
