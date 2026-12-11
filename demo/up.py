@@ -36,6 +36,10 @@ GITHUB = 'https://github.com/civic-tech-pioneer/'
 # Repo -> ref. None is the default branch's head.
 REPOS = {name: None for name in (
     'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'system-one', 'agentic-harness')}
+# system-one moved to watane:host@0.2.0 (async-first M1, S355) while the mods that import it are
+# still on 0.1.0, and a 0.1.0 mod cannot link a 0.2.0 provider. Hold it at its last 0.1.0 commit
+# until async-first R, when every mod is on 0.2.0 and the demo is unpinned.
+REPOS['system-one'] = '495a699f839e1b2feca4dc1b772d1c25d1f6deeb'
 # Each mod's local providers come from the `import mods:<name>` lines of its wit/world.wit
 # (providers()), so a mod that gains one needs no edit here. The real agent harness (stage/agent)
 # and System One take the places of the scripted mock and fake the mods' CI uses: one home holds one
