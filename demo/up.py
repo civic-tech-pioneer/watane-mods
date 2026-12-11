@@ -36,6 +36,10 @@ GITHUB = 'https://github.com/civic-tech-pioneer/'
 # Repo -> ref. None is the default branch's head.
 REPOS = {name: None for name in (
     'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'system-one', 'agentic-harness')}
+# system-one moved to watane:host@0.2.0 (async-first M1, S355) while the mods that import it are
+# still on 0.1.0, and a 0.1.0 mod cannot link a 0.2.0 provider. Hold it at its last 0.1.0 commit
+# until async-first R, when every mod is on 0.2.0 and the demo is unpinned.
+REPOS['system-one'] = '495a699f839e1b2feca4dc1b772d1c25d1f6deeb'
 # Each mod's local providers come from the `import mods:<name>` lines of its wit/world.wit
 # (providers()), so a mod that gains one needs no edit here. The real agent harness (stage/agent)
 # and System One take the places of the scripted mock and fake the mods' CI uses: one home holds one
@@ -46,7 +50,7 @@ STAGE_PROVIDERS = {'stage/agent': ['stage/claude-code']}
 # Installed in this order; each install brings along its local providers (one consent each).
 INSTALL = ['mods/rating', 'mods/ranking', 'mods/deliberation', 'mods/triage', 'mods/blog-based']
 SHOWCASES = ['rating', 'ranking', 'deliberation']  # the mods with a one-click demo to load
-DEMO_SPACE = {'rating': 'rating-demo', 'ranking': 'ranking-films-demo', 'deliberation': 'demo'}
+DEMO_SPACE = {'rating': 'rating-demo', 'ranking': 'ranking-films-demo', 'deliberation': 'demo-preview'}
 
 
 def log(message):
@@ -375,12 +379,11 @@ def seed_ranking(page, preview, space):
 
 
 def seed_deliberation(page, preview, space):
-    click_demo(page, preview, space, 'Start demo', '.demo-preview [role=status] code')
-    item = page.locator('.demo-preview [role=status] code').first.text_content()
-    preview.ok('attitudes', 'owner.demo-space', {'space': space, 'enabled': True})
-    for name in ('cassette', 'judge'):
-        preview.replay(space, json.loads((WORK / f'mods/deliberation/ui/demo/{name}.json').read_text()), item)
-    return 'proposer and judge replayed'
+    # Since S386 the offline preview's run-demo replays the recorded proposer and judge itself, into
+    # the preview space typed on the page, and opens the question: no owner replay here.
+    page.fill('#preview-space', space)
+    click_demo(page, preview, space, 'Start offline preview', '#govern-title')
+    return 'recorded proposer and judge (replayed by the page)'
 
 
 SEEDS = {'rating': seed_rating, 'ranking': seed_ranking, 'deliberation': seed_deliberation}
