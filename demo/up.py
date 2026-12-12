@@ -40,6 +40,9 @@ REPOS = {name: None for name in (
 # still on 0.1.0, and a 0.1.0 mod cannot link a 0.2.0 provider. Hold it at its last 0.1.0 commit
 # until async-first R, when every mod is on 0.2.0 and the demo is unpinned.
 REPOS['system-one'] = '495a699f839e1b2feca4dc1b772d1c25d1f6deeb'
+# agentic-harness moved its kernel and Claude Code provider to watane:host@0.2.0 in #286 (S424); hold
+# it at the commit before, for the same reason, until async-first R.
+REPOS['agentic-harness'] = 'b74b19bbdd318db260b47e3e0d1c3be41550900d'
 # Each mod's local providers come from the `import mods:<name>` lines of its wit/world.wit
 # (providers()), so a mod that gains one needs no edit here. The real agent harness (stage/agent)
 # and System One take the places of the scripted mock and fake the mods' CI uses: one home holds one
@@ -125,11 +128,14 @@ def update_watane():
     sha = worktree('watane', 'origin/main', WORK / 'watane')
     stamp = WORK / 'watane.built'
     # The crate allowlist mods build against (dev TECHNICAL, env.allowlist): a watane-dev built from
-    # source finds it at dev/allowlist/vendor, which dev/scripts/vendor.sh writes by default.
-    if not (WORK / 'watane/dev/allowlist/vendor').exists():
+    # source finds it at dev/allowlist/vendor, which dev/scripts/vendor.sh writes by default. The
+    # tree is git-ignored, so it outlives a checkout of a newer main: re-vendor whenever main moved,
+    # or watane-dev refuses it (env.allowlist) once the allowlist changed.
+    built = stamp.exists() and stamp.read_text() == sha
+    if not built or not (WORK / 'watane/dev/allowlist/vendor').exists():
         log('watane: vendoring the crate allowlist')
         run('sh', 'dev/scripts/vendor.sh', cwd=WORK / 'watane')
-    if stamp.exists() and stamp.read_text() == sha and (BIN / 'watane-app').exists():
+    if built and (BIN / 'watane-app').exists():
         log(f'watane main {sha[:8]}: already built')
         return
     log(f'watane main {sha[:8]}: building the app and watane-dev (several minutes the first time)')
