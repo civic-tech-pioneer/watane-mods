@@ -3,19 +3,30 @@
 # requires-python = ">=3.11"
 # dependencies = ["playwright"]
 # ///
-"""One command for the integrated demo: the watane app from main, with the latest mods installed in it.
+"""One command for the integrated demo: the watane app from main, with every mod set up to do its job.
 
-    demo/up.py            build what changed, start the watane app on a fresh home, install rating,
-                          ranking and deliberation in it (with attitudes, the scripted agent and the
-                          system-one fake they use), approve each mod in attitudes, run each page's
-                          one-click demo with its recorded agent answers, and leave the app open
+    demo/up.py            start the demo app. The first run sets everything up once, in a home that
+                          later runs keep: it installs every mod of the collection with its providers,
+                          loads each page's one-click demo with its recorded answers, and readies the
+                          real agents (your Claude Code, the role profiles, attitudes' access to
+                          them), approves deliberation's live demo, and rates, ranks and tests
+                          triage's demo board with agent roles. Later runs only start the app (or
+                          drive the one already running, without a restart), reinstall what changed
+                          upstream, and repair what went stale (a Claude Code update). Leaves the
+                          app open.
+    demo/up.py --fresh    throw the kept home away and set up again
     demo/up.py --stop     quit the app
-    demo/up.py --check    the same, then quit; exits non-zero on any failure (CI)
+    demo/up.py --check    a fresh setup, then quit; exits non-zero on any failure (CI, which has no
+                          Claude Code: the agent setup is skipped when `claude` is not found)
 
-The app is a driver build (watane's test driver, never a release build): the script approves the
-install consents in it, as the person would. Everything lives in $WATANE_DEMO (default
-~/.cache/watane-demo): detached worktrees of each repo, the build, and the app's home. Your own
-checkouts are only fetched, never changed.
+One step is yours, once: System One's judge key (Jev), which deliberation's and triage's judge use.
+The script says when it is missing and where to paste it; the kept home keeps it.
+
+The app is a driver build (watane's test driver, never a release build): the script answers its
+consent questions with Approve, as the person would, in this demo home only. Everything lives in
+$WATANE_DEMO (default ~/.cache/watane-demo): detached worktrees of each repo, the build, and the
+app's home. Your own checkouts are only fetched, never changed. DEMO_REFS="repo=ref ..." builds a
+repo at another ref (a branch under review, say); `watane=<branch>` does so for the app itself.
 """
 import json
 import os
@@ -40,6 +51,14 @@ REPOS = {name: None for name in (
 # still on 0.1.0, and a 0.1.0 mod cannot link a 0.2.0 provider. Hold it at its last 0.1.0 commit
 # until async-first R, when every mod is on 0.2.0 and the demo is unpinned.
 REPOS['system-one'] = '495a699f839e1b2feca4dc1b772d1c25d1f6deeb'
+# agentic-harness moved its kernel and Claude Code provider to watane:host@0.2.0 in #286 (S424); hold
+# it at the commit before, for the same reason, until async-first R.
+REPOS['agentic-harness'] = 'b74b19bbdd318db260b47e3e0d1c3be41550900d'
+for pair in os.environ.get('DEMO_REFS', '').split():
+    repo, _, ref = pair.partition('=')
+    REPOS[repo] = f'origin/{ref}' if ref and not re.fullmatch(r'[0-9a-f]{40}', ref) else ref
+# watane itself: main, or the branch DEMO_REFS names (a fix the demo needs before it merges).
+WATANE_REF = REPOS.pop('watane', None) or 'origin/main'
 # Each mod's local providers come from the `import mods:<name>` lines of its wit/world.wit
 # (providers()), so a mod that gains one needs no edit here. The real agent harness (stage/agent)
 # and System One take the places of the scripted mock and fake the mods' CI uses: one home holds one
@@ -51,6 +70,34 @@ STAGE_PROVIDERS = {'stage/agent': ['stage/claude-code']}
 INSTALL = ['mods/rating', 'mods/ranking', 'mods/deliberation', 'mods/triage', 'mods/blog-based']
 SHOWCASES = ['rating', 'ranking', 'deliberation']  # the mods with a one-click demo to load
 DEMO_SPACE = {'rating': 'rating-demo', 'ranking': 'ranking-films-demo', 'deliberation': 'demo-preview'}
+# The agent profiles the roles run on (TECHNICAL 5 of attitudes: a role names a harness profile the
+# participant approved). rating's demo declares the first three; deliberation's round roles are named
+# after their profiles; rater, comparer and judge are for the frames people make (ranking's comparer
+# and judge profiles, triage's rater and comparer). Each is tool-less Claude Code with one instruction:
+# the item's body says what to answer, ranking's pair says only A and B.
+ROLE_PROMPT = ('You fill one role for a person in watane. Each message is one work item as JSON: its '
+               'title, body and refs. Do what the body asks. Reply with only the answer it asks for: '
+               'no explanation, no markdown, no code fences. When the body compares A and B, answer '
+               'exactly a, b or equal.')
+PROFILES = ['rating-demo-rater-a', 'rating-demo-rater-b', 'rating-demo-effort', 'proposer', 'proposer-2',
+            'sorter', 'rater', 'comparer', 'judge']
+PROFILE = json.dumps({'backend': 'claude', 'system-prompt': {'replace': ROLE_PROMPT}}, separators=(',', ':'))
+ROLE_RUNNER = 'local/attitudes'  # the mod that starts every role's agent turn
+SETUP = WORK / 'setup.json'  # what the kept home already holds
+# The spaces the live demos use, with each capability's approval and roles there: deliberation's
+# "Explore live" opens the typed question in `demo` and runs its proposer roles (ui-src/src/Demo.tsx).
+LIVE = {'deliberation': 'demo'}
+# Triage's board, made once on its page's own space with the agent role profiles, so the board
+# opens ready: its items rated by `rater`, compared by `comparer` (triage ui-src/src/App.tsx).
+BOARD_SPACE = 'default'
+BOARD_PLAN = """# Demo plan
+
+- Fix the login timeout that signs people out after five minutes
+- Add a dark mode to the settings page
+- Write the onboarding guide for new contributors
+- Speed up search on large workspaces
+- Remove the unused export to CSV button
+"""
 
 
 def log(message):
@@ -96,7 +143,13 @@ def git_store(path):
 def worktree(repo, ref, into):
     """A detached worktree at ref (default: origin's default branch), reset on every run."""
     src = source(repo)
-    run('git', '-C', src, 'fetch', '-q', 'origin')
+    try:
+        fetched = not subprocess.run(['git', '-C', src, 'fetch', '-q', 'origin'], capture_output=True,
+                                     timeout=120).returncode
+    except subprocess.TimeoutExpired:
+        fetched = False
+    if not fetched:
+        log(f'{repo}: fetch failed (offline?), using what was fetched before')
     if ref is None:
         run('git', '-C', src, 'remote', 'set-head', 'origin', '-a', check=False)
         head = run('git', '-C', src, 'symbolic-ref', '-q', 'refs/remotes/origin/HEAD', check=False).strip()
@@ -122,17 +175,20 @@ BIN = WORK / 'watane-target/debug'
 
 def update_watane():
     """The app (driver build) and watane-dev from watane main, rebuilt when main moved."""
-    sha = worktree('watane', 'origin/main', WORK / 'watane')
+    sha = worktree('watane', WATANE_REF, WORK / 'watane')
     stamp = WORK / 'watane.built'
     # The crate allowlist mods build against (dev TECHNICAL, env.allowlist): a watane-dev built from
-    # source finds it at dev/allowlist/vendor, which dev/scripts/vendor.sh writes by default.
-    if not (WORK / 'watane/dev/allowlist/vendor').exists():
+    # source finds it at dev/allowlist/vendor, which dev/scripts/vendor.sh writes by default. The
+    # tree is git-ignored, so it outlives a checkout of a newer main: re-vendor whenever main moved,
+    # or watane-dev refuses it (env.allowlist) once the allowlist changed.
+    built = stamp.exists() and stamp.read_text() == sha
+    if not built or not (WORK / 'watane/dev/allowlist/vendor').exists():
         log('watane: vendoring the crate allowlist')
         run('sh', 'dev/scripts/vendor.sh', cwd=WORK / 'watane')
-    if stamp.exists() and stamp.read_text() == sha and (BIN / 'watane-app').exists():
-        log(f'watane main {sha[:8]}: already built')
+    if built and (BIN / 'watane-app').exists():
+        log(f'watane {WATANE_REF.removeprefix("origin/")} {sha[:8]}: already built')
         return
-    log(f'watane main {sha[:8]}: building the app and watane-dev (several minutes the first time)')
+    log(f'watane {WATANE_REF.removeprefix("origin/")} {sha[:8]}: building the app and watane-dev (several minutes the first time)')
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / 'watane-target'))
     run('cargo', 'build', '-q', '--locked', '-p', 'watane-app', '--features', 'driver', '-p', 'watane-dev',
         cwd=WORK / 'watane', env=env)
@@ -140,9 +196,11 @@ def update_watane():
 
 
 def update_mods():
+    """Every repo at its ref; returns repo -> commit, which decides whether the kept home reinstalls."""
+    sources = {}
     for repo, ref in REPOS.items():
-        sha = worktree(repo, ref, WORK / 'mods' / repo)
-        log(f'{repo} {sha[:8]}' + ('' if ref is None else ' (pinned)'))
+        sources[repo] = worktree(repo, ref, WORK / 'mods' / repo)
+        log(f'{repo} {sources[repo][:8]}' + ('' if ref is None else f' ({ref})'))
     stage_harness()
     # Every mod gets installed in watane main's app, so each one's copy of the host WIT is refreshed
     # from main: copies lag by comment-only edits (the harness's did), and watane-dev refuses a provider
@@ -165,6 +223,7 @@ def update_mods():
     for folder, providers in providers_of().items():
         for provider in providers:
             watane_dev(folder, 'add', str(WORK / provider))
+    return sources
 
 
 def providers_of():
@@ -218,7 +277,7 @@ SCREEN = 'front'
 
 def stop_app():
     if PIDS.exists():
-        for pid in PIDS.read_text().split():
+        for pid in PIDS.read_text().split()[:2]:
             try:
                 os.killpg(int(pid), 15)
             except (ProcessLookupError, PermissionError):
@@ -230,10 +289,15 @@ def stop_app():
 class App:
     """The app, detached so it outlives this script, driven over its stdin (app/src/driver.rs)."""
 
-    def __init__(self):
+    def __init__(self, fresh):
+        built = str((BIN / 'watane-app').stat().st_mtime)
+        if not fresh and self.attach(built):
+            return
         stop_app()
-        shutil.rmtree(HOME, ignore_errors=True)  # a fresh demo every run: seeding twice would duplicate it
-        HOME.mkdir(parents=True)
+        if fresh:
+            shutil.rmtree(HOME, ignore_errors=True)
+            SETUP.unlink(missing_ok=True)
+        HOME.mkdir(parents=True, exist_ok=True)
         FIFO.unlink(missing_ok=True)
         os.mkfifo(FIFO)
         # The keeper holds the pipe open, so the app keeps running when this script ends.
@@ -242,7 +306,7 @@ class App:
             app = subprocess.Popen([str(BIN / 'watane-app'), '--home', str(HOME), '--port', '0'],
                                    stdin=stdin, stdout=open(OUT, 'w'), stderr=open(WORK / 'app.log', 'w'),
                                    start_new_session=True, env=dict(os.environ, WATANE_DRIVER_SCREEN=SCREEN))
-        PIDS.write_text(f'{app.pid} {keeper.pid}')
+        PIDS.write_text(f'{app.pid} {keeper.pid} {built}')
         self.pipe = open(FIFO, 'w')
         self.seq, self.seen = 0, 0
         for _ in range(300):
@@ -253,6 +317,25 @@ class App:
                 pass
             time.sleep(0.2)
         raise SystemExit(f'the app did not start; see {WORK / "app.log"}')
+
+    def attach(self, built):
+        """Drives the app already running on this home, if it runs the current build: no restart,
+        so no window comes up."""
+        if not PIDS.exists():
+            return False
+        app, keeper, *was = PIDS.read_text().split()
+        if was != [built]:
+            return False
+        try:
+            os.kill(int(app), 0)
+            os.kill(int(keeper), 0)
+        except (ProcessLookupError, PermissionError):
+            return False
+        self.pipe = open(FIFO, 'w')
+        ids = [json.loads(line).get('id', 0) for line in OUT.read_text().splitlines() if line.startswith('{')]
+        self.seq, self.seen = max(ids, default=0), 0
+        log('the app is already running: driving it as it is')
+        return True
 
     def op(self, name, **fields):
         self.seq += 1
@@ -268,20 +351,29 @@ class App:
             time.sleep(0.05)
         raise RuntimeError(f'no reply to {name}')
 
-    def approve_consents(self, until):
-        """Approve each install consent the app shows, as the person would, while `until` runs."""
-        while until.poll() is None:
+    def approve_once(self):
+        """Answer the consent the app shows now with Approve, if one is up; True if it did. Approve
+        turns on only after the window held focus a moment (the clickjacking guard, app TECHNICAL
+        6.3), so this turns it on, as watane's own driver tests do (app/tests/support/journey.rs),
+        and the window needs no focus: it does not flash while it waits for one."""
+        try:
             if not self.op('wait', label='consent', timeoutMs=500):
-                continue
-            for _ in range(100):  # the button turns on after a short delay
-                try:
-                    if self.op('eval', label='consent', js="String(!document.querySelector('#approve').disabled)") == '"true"':
-                        self.op('eval', label='consent', js="document.querySelector('#approve').click(); null")
-                        break
-                except RuntimeError:
-                    break
-                time.sleep(0.1)
-            time.sleep(1)
+                return False
+            if self.op('eval', label='consent', js="document.body.dataset.ready === 'true'") != 'true':
+                return False
+            asked = json.loads(self.op('eval', label='consent', js='document.body.innerText'))
+            self.op('answer', label='consent',
+                    js="document.querySelector('#approve').disabled = false; document.querySelector('#approve').click();")
+            log('approved: ' + ' '.join(asked.split())[:110])
+            return True
+        except RuntimeError:  # the window went (answered or replaced) between two steps
+            return False
+
+    def approve_consents(self, until):
+        """Approve each consent the app shows while `until` (a process) runs."""
+        while until.poll() is None:
+            if not self.approve_once():
+                time.sleep(0.3)
 
     def install(self, folder):
         log(f'{folder}: installing in the app (building it and its providers)')
@@ -326,6 +418,27 @@ class Preview:
             raise SystemExit(f'{self.mod}: has not declared its kinds in {space} yet')
         self.ok('attitudes', 'owner.approve', {'space': space, 'identity': grant['identity'],
                                               'reads': grant['declared-reads'], 'writes': grant['declared-writes']})
+
+    def approve_declared(self, space):
+        """Approve, for every mod, exactly what it declared in `space`, and enable its roles there."""
+        for grant in self.ok('attitudes', 'owner.access', {'space': space}):
+            self.ok('attitudes', 'owner.approve', {'space': space, 'identity': grant['identity'],
+                                                  'reads': grant['declared-reads'],
+                                                  'writes': grant['declared-writes']})
+        for row in self.ok('attitudes', 'api.roles', {'space': space}):
+            self.ok('attitudes', 'owner.enable-role', {'space': space, 'identity': row['identity'],
+                                                      'name': row['name'], 'enabled': True})
+
+    def until_granted(self, local, fn, args, space):
+        """A call that first declares what it needs: approve that (as the owner would) and retry."""
+        for _ in range(4):
+            value = self.call(local, fn, args)
+            if value.get('err') not in ('not_granted', 'role_disabled', 'role_missing'):
+                break
+            self.approve_declared(space)
+        if 'ok' not in value:
+            raise SystemExit(f'{self.mod}: {fn} -> {value}')
+        return value['ok']
 
     def enable_roles(self, space):
         rows = self.ok('attitudes', 'api.roles', {'space': space})
@@ -389,28 +502,176 @@ def seed_deliberation(page, preview, space):
 SEEDS = {'rating': seed_rating, 'ranking': seed_ranking, 'deliberation': seed_deliberation}
 
 
-def seed(previews):
-    from playwright.sync_api import sync_playwright
+def seed(browser, previews):
     results = {}
-    with sync_playwright() as playwright:
-        try:
-            browser = playwright.chromium.launch()
-        except Exception:
-            run(sys.executable, '-m', 'playwright', 'install', 'chromium')
-            browser = playwright.chromium.launch()
-        for mod, preview in previews.items():
-            page = browser.new_page()
-            errors = []
-            page.on('pageerror', lambda error: errors.append(str(error)))
-            page.add_init_script('window.open = () => null')  # the demo buttons open Attitudes in a new tab
-            page.goto(preview.urls[mod])
-            results[mod] = SEEDS[mod](page, preview, DEMO_SPACE[mod])
-            page.close()
-            preview.approve('default')  # the page's own default space works too
-            if errors:
-                raise SystemExit(f'{mod}: page errors: {errors}')
-        browser.close()
+    for mod, preview in previews.items():
+        page = browser.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.add_init_script('window.open = () => null')  # the demo buttons open Attitudes in a new tab
+        page.goto(preview.urls[mod])
+        results[mod] = SEEDS[mod](page, preview, DEMO_SPACE[mod])
+        page.close()
+        preview.approve('default')  # the page's own default space works too
+        if errors:
+            raise SystemExit(f'{mod}: page errors: {errors}')
     return results
+
+
+# ------------------------------------------------------------------ the real agents and the judge
+
+def setup_claude(app):
+    """The app's Claude Code setting (app TECHNICAL 19.3), chosen as the person would in Settings. The
+    app keeps the version file the link pointed at, which a Claude Code update removes: chosen again
+    then. False when there is no Claude Code here (CI)."""
+    found = shutil.which('claude')
+    if not found:
+        log('Claude Code not found on PATH: agent turns stay off')
+        return False
+    saved = HOME / 'app/claude.json'
+    if saved.exists() and Path(json.loads(saved.read_text())['path']).exists():
+        return True
+    app.op('pick', paths=[found])  # the driver's answer to the file dialog
+    app.op('eval', label='main', js="window.__claude = null; window.__TAURI_INTERNALS__.invoke('claude_binary_pick', {})"
+           ".then(r => window.__claude = JSON.stringify(r), e => window.__claude = 'error: ' + e); null")
+    for _ in range(100):
+        got = json.loads(app.op('eval', label='main', js='window.__claude'))
+        if got:
+            if got.startswith('error'):
+                raise SystemExit(f'Claude Code {found}: {got}')
+            log(f'Claude Code: {json.loads(got)["path"]}')
+            return True
+        time.sleep(0.2)
+    raise SystemExit('the app did not answer the Claude Code choice')
+
+
+class Manager:
+    """The agent kernel's profile manager (agentic-harness TECHNICAL 9.10), driven as its page does:
+    each change is a question the app asks, which the script approves."""
+
+    def __init__(self, app, browser, url):
+        self.app, self.page = app, browser.new_page()
+        self.page.goto(url + 'manager/index.html')
+        self.page.wait_for_function('window.watane')
+
+    def call(self, fn, args, asks=False):
+        self.page.evaluate('([f, a]) => { window.__r = undefined; watane.call(f, a)'
+                           '.then(v => window.__r = {v}, e => window.__r = {e: String(e)}); }', [fn, args])
+        for _ in range(900):
+            reply = self.page.evaluate('window.__r')
+            if reply is not None:
+                break
+            if not (asks and self.app.approve_once()):
+                time.sleep(0.1)
+        else:
+            raise SystemExit(f'agent manager: no answer to {fn}')
+        value = reply.get('v') or {}
+        if 'ok' not in value:
+            raise SystemExit(f'agent manager: {fn} {json.dumps(args)[:200]} -> {reply}')
+        return value['ok']
+
+    def until(self, fn, args, done=lambda v: True):
+        """Calls `fn` until it answers and `done` holds: an approved question takes effect only
+        when the host's answer reaches the kernel, a moment after the click (9.10)."""
+        for _ in range(150):
+            self.page.evaluate('([f, a]) => { window.__r = undefined; watane.call(f, a)'
+                               '.then(v => window.__r = {v}, e => window.__r = {e: String(e)}); }', [fn, args])
+            for _ in range(100):
+                reply = self.page.evaluate('window.__r')
+                if reply is not None:
+                    break
+                time.sleep(0.05)
+            value = (reply or {}).get('v') or {}
+            if 'ok' in value and done(value['ok']):
+                return value['ok']
+            time.sleep(0.2)
+        raise SystemExit(f'agent manager: {fn} never took effect (last: {reply})')
+
+    def approve_next(self):
+        """`allow` returns at once and asks after it (9.10): answer that question."""
+        for _ in range(150):
+            if self.app.approve_once():
+                return
+            time.sleep(0.2)
+        raise SystemExit('agent manager: the app asked nothing')
+
+
+def setup_agents(app, browser, urls):
+    """The role profiles and the role runner's access to them: once, and again where one changed."""
+    manager = Manager(app, browser, urls['agent'])
+    # Open, put-profile and allow each return at once and ask after (9.10): answer the question,
+    # then wait until the kernel holds the result.
+    manager.call('manage.open', {})
+    manager.approve_next()
+    rows = manager.until('manage.profiles', {'after': None, 'max': 64})
+    stored = {row['name']: row['digest'] for row in rows}
+    for name in PROFILES:
+        if name not in stored or manager.call('manage.profile', {'name': name}) != PROFILE:
+            digest = manager.call('manage.put-profile', {'name': name, 'profile': PROFILE})
+            if stored.get(name) != digest:
+                manager.approve_next()
+                manager.until('manage.profiles', {'after': None, 'max': 64},
+                              lambda rows: any(r['name'] == name and r['digest'] == digest for r in rows))
+            log(f'agent profile {name}: saved')
+    clients = {row['identity']: row for row in manager.call('manage.clients', {'after': None, 'max': 64})}
+    runner = clients.get(ROLE_RUNNER)
+    if runner is None:
+        # The kernel lists a client only on its own `check` (9.10, Clients); attitudes checks a
+        # role's profile when a capability declares the role, which the seeded demos do.
+        raise SystemExit(f'{ROLE_RUNNER} is not a client of the agent kernel yet: no role was declared')
+    allowed = {row['profile'] for row in runner['allowed'] if row['standing'] == 'current'}
+    for name in PROFILES:
+        if name not in allowed:
+            manager.call('manage.allow', {'client': ROLE_RUNNER, 'profile': name})
+            manager.approve_next()
+            manager.until('manage.clients', {'after': None, 'max': 64}, lambda rows: any(
+                r['identity'] == ROLE_RUNNER and any(a['profile'] == name and a['standing'] == 'current'
+                                                     for a in r['allowed']) for r in rows))
+            log(f'{ROLE_RUNNER} may use profile {name}')
+    manager.call('manage.close', {})
+    manager.page.close()
+
+
+def answered(complete):
+    """An agent answers seconds after its run; attitudes says session_incomplete until then."""
+    for _ in range(200):
+        reply = complete()
+        if reply.get('err') != 'session_incomplete':
+            return reply
+        time.sleep(3)
+    raise SystemExit('an agent role did not answer in 10 minutes')
+
+
+def rate_board(page, board):
+    """What the page's Run raters and Run comparer do, one session at a time (agentic-harness 9.5)."""
+    lens = {'population': 'both'}
+    view = page.ok('triage', 'api.get', {'board': board, 'lens': lens})
+    dims = [d['id'] for d in view['dimensions'] if d['name'] != 'holds up']
+    for item in (i for i in view['items'] if not i['gone']):
+        for dim in dims:
+            job = {'board': board, 'subject': item['subject'], 'dimension': dim}
+            run_reply = page.call('triage', 'api.run-rater', job)
+            if 'ok' in run_reply or run_reply.get('err') == 'already_claimed':
+                answered(lambda: page.call('triage', 'api.complete-rater', job))
+    log(f'triage: {len(dims)} dimensions of {len(view["items"])} items rated by agent raters')
+    pairs = 0
+    for _ in range(20):
+        pair = page.call('triage', 'api.run-comparer', {'board': board, 'lens': lens})
+        if 'ok' not in pair:
+            break
+        answered(lambda: page.call('triage', 'api.complete-comparer', {'board': board, 'pair': pair['ok']}))
+        pairs += 1
+    log(f'triage: {pairs} pairs compared by the agent comparer')
+
+
+def judge_key_missing(browser, urls):
+    page = browser.new_page()
+    page.goto(urls['system-one'])
+    page.wait_for_selector('text=Recent requests by mod')
+    page.wait_for_timeout(1500)
+    missing = page.locator('text=No judge key yet').count() > 0
+    page.close()
+    return missing
 
 
 def main():
@@ -420,31 +681,86 @@ def main():
         return
     check = '--check' in sys.argv
     WORK.mkdir(parents=True, exist_ok=True)
+    fresh = check or '--fresh' in sys.argv or not SETUP.exists() or not (HOME / 'home.json').exists()
+    done = {} if fresh else json.loads(SETUP.read_text())
     update_watane()
-    update_mods()
-    app = App()
+    sources = update_mods()
+    app = App(fresh)
+    port = json.loads((HOME / 'run.json').read_text())['port']
     try:
-        urls = {}
-        for folder in INSTALL:
-            urls.update(app.install(folder))
-        previews = {mod: Preview(mod, urls) for mod in SHOWCASES}
-        results = seed(previews)
+        if done.get('sources') != sources:
+            log('installing the mods' + ('' if fresh else ' that changed upstream'))
+            locals_ = set(done.get('locals', []))
+            for folder in INSTALL:
+                locals_ |= set(app.install(folder))
+            done.update(sources=sources, locals=sorted(locals_))
+            SETUP.write_text(json.dumps(done, indent=1))
+        urls = {local: f'http://{local}.localhost:{port}/' for local in done['locals']}
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as playwright:
+            try:
+                browser = playwright.chromium.launch()
+            except Exception:
+                run(sys.executable, '-m', 'playwright', 'install', 'chromium')
+                browser = playwright.chromium.launch()
+            if not done.get('seeded'):  # seeding twice would duplicate the demos
+                previews = {mod: Preview(mod, urls) for mod in SHOWCASES}
+                done['seeded'] = seed(browser, previews)
+                SETUP.write_text(json.dumps(done, indent=1))
+            # The role profiles before anything that runs a role (the live demo, the board's raters);
+            # after seeding, whose declared roles make attitudes a client of the agent kernel.
+            agents = setup_claude(app)
+            if agents:
+                setup_agents(app, browser, urls)
+            if not done.get('live'):
+                for mod, space in LIVE.items():
+                    preview = Preview(mod, urls)
+                    preview.approve(space)
+                    preview.enable_roles(space)
+                    log(f'{mod}: approved and its roles enabled in "{space}" (its live demo)')
+                done['live'] = True
+                SETUP.write_text(json.dumps(done, indent=1))
+            if not done.get('board'):
+                board = Preview('triage', urls).until_granted('triage', 'api.open-board', {
+                    'space': BOARD_SPACE, 'source': 'demo-plan.md', 'markdown': BOARD_PLAN,
+                    'rater-profile': 'rater', 'comparer-profile': 'comparer',
+                    'deliberation-roles': ['proposer', 'judge']}, BOARD_SPACE)
+                board_page = Preview('triage', urls)
+                if agents:
+                    rate_board(board_page, board)
+                # Its first "Test the top" makes deliberation declare triage's items: approve that
+                # now, so the page's own Test the top runs.
+                if board_page.call('triage', 'api.test-top', {'board': board}).get('err') == 'not_granted':
+                    board_page.approve_declared(BOARD_SPACE)
+                    board_page.call('triage', 'api.test-top', {'board': board})
+                log(f'triage: demo board {board} in "{BOARD_SPACE}"'
+                    + (', rated and ranked by agent roles, its top tested' if agents else ''))
+                done['board'] = board
+                SETUP.write_text(json.dumps(done, indent=1))
+            judge_missing = judge_key_missing(browser, urls)
+            browser.close()
     except BaseException:
         if check:
             stop_app()
         raise
     print()
     for mod in SHOWCASES:
-        print(f'  {mod:<13} {urls[mod]}   space "{DEMO_SPACE[mod]}": {results[mod]}')
+        print(f'  {mod:<13} {urls[mod]}   demo space "{DEMO_SPACE[mod]}": {done["seeded"][mod]}')
     for local, url in urls.items():
         if local not in SHOWCASES:
             print(f'  {local:<13} {url}')
+    print(f'\n  Agents: {"ready (role profiles: " + ", ".join(PROFILES) + ")" if agents else "off (no Claude Code)"}')
+    if judge_missing:
+        print('  Judge: no key yet. Once, in the app: Mods (⇧⌘M) > System One > Manage > Judge key: paste\n'
+              '         your Jev key, origin https://api.typesafe.ai. This home keeps it.')
+    else:
+        print('  Judge: key set')
     if check:
         stop_app()
         log('check passed; app stopped')
     else:
-        print('\n  The watane app is open with these mods installed: Mods (⇧⌘M) > a tile > Open.')
-        print('  Type a demo space into its Space field to see the demo. Quit with: demo/up.py --stop')
+        print('\n  The watane app is open: Mods (⇧⌘M) > a tile > Open. Next time, demo/up.py only starts it.')
+        print('  Quit with: demo/up.py --stop. Start over with: demo/up.py --fresh')
 
 
 if __name__ == '__main__':
