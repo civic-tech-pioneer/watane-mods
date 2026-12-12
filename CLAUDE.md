@@ -13,8 +13,12 @@ then sync each project and commit there. `factory/bin/adopt.sh` sets a new proje
 `initiatives/` holds one ledger per initiative that spans projects, written only by the decompose skill
 (the plugin's `decompose`, a Mac-only user skill like the deputy; charters in `projects.toml`).
 
-`demo/up.py` is the one command for the integrated demo: the watane app from main (a driver build)
-on a fresh home with every mod of the collection installed (agentic harness with its unchecked Claude
-Code provider, attitudes, rating, ranking, deliberation, triage, system-one, blog-based), each mod
-approved and each one-click demo loaded with its recorded agent answers. The `demo` workflow runs it
-every night (`--check`).
+`demo/up.py` is the one command for the integrated demo: the watane app (a driver build from main, or
+the branch `DEMO_REFS=watane=<branch>` names) with every mod of the collection installed (agentic harness
+with its unchecked Claude Code provider, attitudes, rating, ranking, deliberation, triage, system-one,
+blog-based). The first run sets a kept home up once (`~/.cache/watane-demo/home`): each mod approved,
+each one-click demo loaded, your Claude Code chosen, the role profiles saved and allowed to attitudes,
+deliberation's live demo approved and triage's demo board rated, ranked and tested. Later runs only
+start the app, reinstall a mod whose source moved, and drive an app already running without a restart;
+`--fresh` starts over. The judge key is the one step left to the human (System One's manager page). The
+`demo` workflow runs it every night (`--check`, always fresh).
