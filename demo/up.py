@@ -12,8 +12,10 @@
                           them), approves deliberation's live demo, and rates, ranks and tests
                           triage's demo board with agent roles. Later runs only start the app (or
                           drive the one already running, without a restart), reinstall what changed
-                          upstream, and repair what went stale (a Claude Code update). Leaves the
-                          app open.
+                          upstream, repair what went stale (a Claude Code update), and finish
+                          what an earlier run left undone (agent work skipped without Claude Code,
+                          a refused role call): such a step is reported and exits non-zero. Leaves
+                          the app open.
     demo/up.py --fresh    throw the kept home away and set up again
     demo/up.py --stop     quit the app
     demo/up.py --check    a fresh setup, then quit; exits non-zero on any failure (CI, which has no
@@ -154,6 +156,14 @@ def worktree(repo, ref, into):
         run('git', '-C', src, 'remote', 'set-head', 'origin', '-a', check=False)
         head = run('git', '-C', src, 'symbolic-ref', '-q', 'refs/remotes/origin/HEAD', check=False).strip()
         ref = head or 'origin/main'
+    if fetched and ref.startswith('origin/'):
+        # A branch DEMO_REFS names: fetch it by name, since a checkout may fetch only main.
+        branch = ref.removeprefix('origin/')
+        run('git', '-C', src, 'fetch', '-q', 'origin', f'+refs/heads/{branch}:refs/remotes/origin/{branch}',
+            check=False)
+    elif fetched and re.fullmatch(r'[0-9a-f]{40}', ref) and subprocess.run(
+            ['git', '-C', src, 'cat-file', '-e', ref + '^{commit}'], capture_output=True).returncode:
+        run('git', '-C', src, 'fetch', '-q', 'origin', ref, check=False)  # a pin no fetched branch holds
     sha = run('git', '-C', src, 'rev-parse', ref + '^{commit}').strip()
     if (into / '.git').exists() and git_store(into) != git_store(src):
         # A worktree of another repo (an earlier run cloned into WORK before your checkout existed,
@@ -392,8 +402,10 @@ class App:
 class Preview:
     """The preview's page calls, as the mods' own tests make them (rating/tests/role_flow.py)."""
 
-    def __init__(self, mod, urls):
-        self.mod, self.urls = mod, urls
+    def __init__(self, mod, urls, mods=()):
+        """`mods`: the locals this demo installed, the only identities whose declarations
+        approve_declared approves (never another mod's)."""
+        self.mod, self.urls, self.mods = mod, urls, {f'local/{name}' for name in mods}
 
     def call(self, local, fn, args):
         origin = self.urls[local]
@@ -420,12 +432,17 @@ class Preview:
                                               'reads': grant['declared-reads'], 'writes': grant['declared-writes']})
 
     def approve_declared(self, space):
-        """Approve, for every mod, exactly what it declared in `space`, and enable its roles there."""
+        """Approve, for each of this demo's mods, exactly what it declared in `space`, and enable its
+        roles there. Another mod's declarations stay as they are: the owner never approved them here."""
         for grant in self.ok('attitudes', 'owner.access', {'space': space}):
+            if grant['identity'] not in self.mods:
+                continue
             self.ok('attitudes', 'owner.approve', {'space': space, 'identity': grant['identity'],
                                                   'reads': grant['declared-reads'],
                                                   'writes': grant['declared-writes']})
         for row in self.ok('attitudes', 'api.roles', {'space': space}):
+            if row.get('identity') not in self.mods:
+                continue
             self.ok('attitudes', 'owner.enable-role', {'space': space, 'identity': row['identity'],
                                                       'name': row['name'], 'enabled': True})
 
@@ -639,29 +656,94 @@ def answered(complete):
         if reply.get('err') != 'session_incomplete':
             return reply
         time.sleep(3)
-    raise SystemExit('an agent role did not answer in 10 minutes')
+    return {'err': 'no answer in 10 minutes'}
 
 
-def rate_board(page, board):
-    """What the page's Run raters and Run comparer do, one session at a time (agentic-harness 9.5)."""
+def rate_board(page, board, rated, mark):
+    """What the page's Run raters and Run comparer do, one session at a time (agentic-harness 9.5).
+    `rated` holds the "subject dimension" pairs an earlier run rated, which are not rated again; `mark`
+    records one just rated. Returns the failures (a refused or unanswered call): none means every item
+    is rated on every dimension and the comparer ran out of pairs."""
+    failures = []
     lens = {'population': 'both'}
     view = page.ok('triage', 'api.get', {'board': board, 'lens': lens})
     dims = [d['id'] for d in view['dimensions'] if d['name'] != 'holds up']
-    for item in (i for i in view['items'] if not i['gone']):
+    items = [i for i in view['items'] if not i['gone']]
+    for item in items:
         for dim in dims:
+            key = f'{item["subject"]} {dim}'
+            if key in rated:
+                continue
             job = {'board': board, 'subject': item['subject'], 'dimension': dim}
             run_reply = page.call('triage', 'api.run-rater', job)
-            if 'ok' in run_reply or run_reply.get('err') == 'already_claimed':
-                answered(lambda: page.call('triage', 'api.complete-rater', job))
-    log(f'triage: {len(dims)} dimensions of {len(view["items"])} items rated by agent raters')
+            if 'ok' not in run_reply and run_reply.get('err') != 'already_claimed':
+                failures.append(f'triage: run-rater {item["subject"]} {dim} -> {run_reply}')
+                continue
+            reply = answered(lambda: page.call('triage', 'api.complete-rater', job))
+            if 'ok' not in reply:
+                failures.append(f'triage: complete-rater {item["subject"]} {dim} -> {reply}')
+                continue
+            mark(key)
+    log(f'triage: {len(dims)} dimensions of {len(items)} items rated by agent raters'
+        + (f', {len(failures)} refused' if failures else ''))
+    if failures:
+        return failures  # the comparer orders rated items: compare once they all are
     pairs = 0
     for _ in range(20):
         pair = page.call('triage', 'api.run-comparer', {'board': board, 'lens': lens})
-        if 'ok' not in pair:
+        if pair.get('err') == 'no_pair':
             break
-        answered(lambda: page.call('triage', 'api.complete-comparer', {'board': board, 'pair': pair['ok']}))
+        if 'ok' not in pair:
+            failures.append(f'triage: run-comparer -> {pair}')
+            break
+        reply = answered(lambda: page.call('triage', 'api.complete-comparer', {'board': board, 'pair': pair['ok']}))
+        if 'ok' not in reply:
+            failures.append(f'triage: complete-comparer {pair["ok"]} -> {reply}')
+            break
         pairs += 1
     log(f'triage: {pairs} pairs compared by the agent comparer')
+    return failures
+
+
+def setup_board(urls, done, agents, save):
+    """Triage's demo board, in steps the kept home records one at a time: made; rated and ranked by
+    agent roles (only with Claude Code: a home set up without it gets them on the first run with it);
+    its top tested (again once the agents ordered it). A step that fails is reported and stays undone,
+    so the next run retries it; a done step is not redone. Returns the failures."""
+    triage = Preview('triage', urls, done['locals'])
+    if not done.get('board'):
+        done['board'] = triage.until_granted('triage', 'api.open-board', {
+            'space': BOARD_SPACE, 'source': 'demo-plan.md', 'markdown': BOARD_PLAN,
+            'rater-profile': 'rater', 'comparer-profile': 'comparer',
+            'deliberation-roles': ['proposer', 'judge']}, BOARD_SPACE)
+        save()
+        log(f'triage: demo board {done["board"]} in "{BOARD_SPACE}"')
+    board, failures = done['board'], []
+    if agents and not done.get('board-agents'):
+        def mark(key):
+            done['board-rated'] = sorted({*done.get('board-rated', []), key})
+            save()
+        failures += rate_board(triage, board, set(done.get('board-rated', [])), mark)
+        if not failures:
+            done['board-agents'] = True
+            save()
+    elif not agents and not done.get('board-agents'):
+        log('triage: the board waits for Claude Code to be rated and ranked (a later run does it)')
+    tested = 'agents' if done.get('board-agents') else 'plain'
+    if not failures and done.get('board-tested') != tested:
+        # Its first "Test the top" makes deliberation declare triage's items: approve that now, so
+        # the page's own Test the top runs.
+        reply = triage.call('triage', 'api.test-top', {'board': board})
+        if reply.get('err') == 'not_granted':
+            triage.approve_declared(BOARD_SPACE)
+            reply = triage.call('triage', 'api.test-top', {'board': board})
+        if 'ok' in reply:
+            done['board-tested'] = tested
+            save()
+            log('triage: its top tested' + (' (ordered by agent roles)' if tested == 'agents' else ''))
+        else:
+            failures.append(f'triage: test-top -> {reply}')
+    return failures
 
 
 def judge_key_missing(browser, urls):
@@ -720,23 +802,7 @@ def main():
                     log(f'{mod}: approved and its roles enabled in "{space}" (its live demo)')
                 done['live'] = True
                 SETUP.write_text(json.dumps(done, indent=1))
-            if not done.get('board'):
-                board = Preview('triage', urls).until_granted('triage', 'api.open-board', {
-                    'space': BOARD_SPACE, 'source': 'demo-plan.md', 'markdown': BOARD_PLAN,
-                    'rater-profile': 'rater', 'comparer-profile': 'comparer',
-                    'deliberation-roles': ['proposer', 'judge']}, BOARD_SPACE)
-                board_page = Preview('triage', urls)
-                if agents:
-                    rate_board(board_page, board)
-                # Its first "Test the top" makes deliberation declare triage's items: approve that
-                # now, so the page's own Test the top runs.
-                if board_page.call('triage', 'api.test-top', {'board': board}).get('err') == 'not_granted':
-                    board_page.approve_declared(BOARD_SPACE)
-                    board_page.call('triage', 'api.test-top', {'board': board})
-                log(f'triage: demo board {board} in "{BOARD_SPACE}"'
-                    + (', rated and ranked by agent roles, its top tested' if agents else ''))
-                done['board'] = board
-                SETUP.write_text(json.dumps(done, indent=1))
+            failures = setup_board(urls, done, agents, lambda: SETUP.write_text(json.dumps(done, indent=1)))
             judge_missing = judge_key_missing(browser, urls)
             browser.close()
     except BaseException:
@@ -755,6 +821,13 @@ def main():
               '         your Jev key, origin https://api.typesafe.ai. This home keeps it.')
     else:
         print('  Judge: key set')
+    if failures:
+        print('\n  Not done (the next run retries it):')
+        for failure in failures:
+            print(f'    {failure}')
+        if check:
+            stop_app()
+        raise SystemExit(1)
     if check:
         stop_app()
         log('check passed; app stopped')
