@@ -18,7 +18,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
-      - run: rustup target add wasm32-wasip2 --toolchain stable
+      # wasip3 too: blog-based's source imports watane:host@0.2.0, which builds for wasm32-wasip3.
+      - run: |
+          rustup target add wasm32-wasip2 wasm32-wasip3 --toolchain stable ||
+            { rustup update stable && rustup target add wasm32-wasip2 wasm32-wasip3 --toolchain stable; }
+      - run: python3 -m unittest discover -s demo -p 'test_*.py'
       - uses: actions/cache@v4
         with:
           path: ${{ env.WATANE_DEMO }}/watane-target
