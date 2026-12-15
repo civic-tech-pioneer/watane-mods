@@ -185,11 +185,11 @@ path = "system-one"
 remote = "https://github.com/civic-tech-pioneer/system-one"
 status = "active"
 vision = "design/VISION.md"
-charter_from = "df4dd64"
-owns = ["decision-making models as a capability: the one mod that reaches the participant's System One models (Jev first) through the host's account, and the typed interfaces other mods call under a grant", "the contract tests and a scripted fake that each interface's consumers build against"]
-never = ["never a boundary: a judgment is content, it never approves a grant, an install or a consent", "never a key in a mod: the host keeps it", "never a host change: it runs on the host's accounts and grants as they are", "never one vendor's protocol as the interface", "never a statement in a person's name"]
+charter_from = "85248d3"
+owns = ["decision-making models as a capability: the one mod that reaches the participant's System One models (Jev first) through a granted gateway, and the typed interfaces other mods call under a grant", "the contract tests and a scripted fake that each interface's consumers build against"]
+never = ["never a boundary: a judgment is content, it never approves a grant, an install or a consent", "never a key in this mod: the gateway adds it", "never a host change: it runs on the host's grants as they are", "never one vendor's protocol as the interface", "never a statement in a person's name"]
 provides = ["judge (collective-stack C8): a claim and its basis in; a verdict, a score in [0, 1] and reasons out; later interfaces as stories need them"]
-consumes = ["watane: the host account `judge` keyed by this mod (host 19.4), call grants (pkg 4.5), durable timers (host 19.6), the scripted judge (host 19.9)"]
+consumes = ["gateway: `secrets:gateway` send (C12) under a call grant and request scope for `api.jev.ai`", "watane: call grants (pkg 4.5)"]
 
 [slots]
 path = "slots"
