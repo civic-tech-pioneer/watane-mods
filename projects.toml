@@ -196,10 +196,10 @@ path = "slots"
 remote = "https://github.com/civic-tech-pioneer/slots"
 status = "incubating"
 vision = "design/VISION.md"
-charter_from = "df5894f"
+charter_from = "ff42698"
 # parked: written on the earlier circle draft; rewritten on attitudes when picked up
-owns = ["the common free times of a group, from each member's own statements, with no poll server"]
-never = ["not a calendar", "no vote that picks a time for the group"]
+owns = ["the members of a group who want to meet see the times they can all make, without anyone else holding their answers", "near misses: which times all but one member can make, and who that member is", "a member answers a poll in seconds; time zones are invisible"]
+never = ["not a calendar: slots never books, invites or reminds", "no vote that picks a time for the group: the convener says the time in words, outside slots"]
 provides = []
 consumes = ["attitudes"]
 
@@ -208,10 +208,10 @@ path = "match"
 remote = "https://github.com/civic-tech-pioneer/match"
 status = "incubating"
 vision = "design/VISION.md"
-charter_from = "1474662"
+charter_from = "d2f30c1"
 # parked: written on the earlier circle draft; rewritten on attitudes when picked up
-owns = ["for each need, who could help; the gap; supply and demand per tag"]
-never = ["no money, prices, credits or balances", "no reputation scores", "never assigns anyone to anything"]
+owns = ["a member with a need finds the members who could help, fully or in part", "the gap: what the group needs and nobody in it offers", "where the group's help is scarce or plentiful", "matching suggests, people decide"]
+never = ["no money, prices, credits or balances: an offer is not a sale", "no reputation scores", "never assigns anyone to anything"]
 provides = []
 consumes = ["attitudes"]
 
@@ -244,9 +244,9 @@ path = "vault"
 remote = "https://github.com/civic-tech-pioneer/vault"
 status = "incubating"
 vision = "spec/VISION.md"
-charter_from = "21a700e"
-owns = ["the participant's secrets as a mod: typed values in its own state, environment values under its prefix, and who may read which key", "the public `secrets:vault` interface, its contract tests, and a scripted fake that consumers' previews use"]
-never = ["never a host change of its own", "never a value to a caller whose approved scope does not name its key", "never a value shown back on the page, in a log or in an error", "never a network grant"]
+charter_from = "5ab80f9"
+owns = ["the participant's secrets, kept in a mod of the participant's own, each reaching only the mods the participant granted it", "keys in one place: the participant gives each key once", "few mods read a key; one that must reads only the keys approved for it", "the participant sees every key with its source, which mods may read it, and who read what", "makers build without real secrets"]
+never = ["never a host change of its own: what the vault needs from the host is the host's to design", "never a value to a caller whose approved scope does not name its key", "never a value shown back on the page, in a log or in an error", "never a network grant: the vault sends nothing anywhere"]
 provides = ["`secrets:vault` `read` (collective-stack contract C11, proposed)"]
 consumes = ["watane: `Env { prefix }` (F-VAULT-5), the request scope a provider reads for its caller (F-VAULT-4), private state, `caller`, a page"]
 
@@ -255,8 +255,8 @@ path = "gateway"
 remote = "https://github.com/civic-tech-pioneer/gateway"
 status = "incubating"
 vision = "design/VISION.md"
-charter_from = "c1fd736"
-owns = ["credentialed HTTPS for other mods: routes from host to header, the scope check per caller, and the forwarded stream", "the public `secrets:gateway` interface, its contract tests, and a scripted fake that consumers' previews use"]
-never = ["never a credential in an item, an error, a log or a page", "never a request to a host that the caller's approved scope does not name", "never a store of secrets: values come from a vault at each use", "never one vendor's protocol: the request is a `wasi:http` request"]
+charter_from = "b910e9a"
+owns = ["mods reach services as the participant without ever holding the participant's key", "the participant decides which services each mod may reach, and the mod reaches no other", "identities set up once: which of the participant's keys each service receives", "makers build without real secrets"]
+never = ["never a credential in an item, an error, a log or a page", "never a request to a host that the caller's approved scope does not name", "never a store of secrets: values come from a vault at each use", "never one vendor's protocol: requests are standard web requests"]
 provides = ["`secrets:gateway` `send` (collective-stack contract C12, proposed)"]
 consumes = ["vault: `secrets:vault` `read` with scope `*`", "watane: `wasi:http@0.3` to granted hosts, the new any-HTTPS-host grant (F-RUN-7, watane#480), the request scope a provider reads for its caller (F-VAULT-4), `caller`, a page; built on `watane:host@0.2.0` directly, never on `0.1.0`"]
