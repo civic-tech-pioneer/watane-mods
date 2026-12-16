@@ -48,14 +48,8 @@ GITHUB = 'https://github.com/civic-tech-pioneer/'
 
 # Repo -> ref. None is the default branch's head.
 REPOS = {name: None for name in (
-    'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'system-one', 'agentic-harness')}
-# system-one moved to watane:host@0.2.0 (async-first M1, S355) while the mods that import it are
-# still on 0.1.0, and a 0.1.0 mod cannot link a 0.2.0 provider. Hold it at its last 0.1.0 commit
-# until async-first R, when every mod is on 0.2.0 and the demo is unpinned.
-REPOS['system-one'] = '495a699f839e1b2feca4dc1b772d1c25d1f6deeb'
-# agentic-harness moved its kernel and Claude Code provider to watane:host@0.2.0 in #286 (S424); hold
-# it at the commit before, for the same reason, until async-first R.
-REPOS['agentic-harness'] = 'b74b19bbdd318db260b47e3e0d1c3be41550900d'
+    'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'vault', 'gateway', 'system-one',
+    'agentic-harness')}  # vault and gateway: system-one's providers (system-one imports mods:gateway)
 for pair in os.environ.get('DEMO_REFS', '').split():
     repo, _, ref = pair.partition('=')
     REPOS[repo] = f'origin/{ref}' if ref and not re.fullmatch(r'[0-9a-f]{40}', ref) else ref
@@ -214,11 +208,27 @@ def update_mods():
     stage_harness()
     # Every mod gets installed in watane main's app, so each one's copy of the host WIT is refreshed
     # from main: copies lag by comment-only edits (the harness's did), and watane-dev refuses a provider
-    # whose copy differs from its consumer's.
-    host = WORK / 'watane/host/wit/host.wit'
-    for copy in [*WORK.glob('mods/*/wit/deps/watane-host/host.wit'), *WORK.glob('mods/*/*/wit/deps/watane-host/host.wit'),
-                 *WORK.glob('stage/*/wit/deps/watane-host/host.wit')]:
-        shutil.copy(host, copy)
+    # whose copy differs from its consumer's. Each copy comes from main's folder for its own version
+    # (host/wit/v0.2.0/ for 0.2.0; host/wit/ is still 0.1.0), never a newer or older one.
+    for copy in [*WORK.glob('mods/*/wit/deps/watane-host'), *WORK.glob('mods/*/*/wit/deps/watane-host'),
+                 *WORK.glob('stage/*/wit/deps/watane-host')]:
+        version = re.search(r'^package watane:host@([0-9.]+);', (copy / 'host.wit').read_text(), re.M).group(1)
+        host = WORK / 'watane/host/wit' / f'v{version}'
+        if not host.is_dir():
+            host = WORK / 'watane/host/wit'
+            if f'watane:host@{version};' not in (host / 'host.wit').read_text():
+                raise SystemExit(f'{copy}: watane main has no watane:host@{version}')
+        # The whole package, not only the files a copy had: watane-dev refuses a provider whose
+        # watane-host folder differs in any file (the harness's has accounts.wit, attitudes' had not),
+        # and a mod links the harness directly or through others (deliberation -> system-one -> vault).
+        for file in host.glob('*.wit'):
+            shutil.copy(file, copy / file.name)
+        # 0.2.0's accounts.wit uses wasi:http, so each such copy needs the WASI 0.3 packages beside it.
+        # Every mod that has them holds the same files; the harness kernel's are the ones copied.
+        if version != '0.1.0':
+            for wasi in (WORK / 'mods/agentic-harness/kernel/wasm/wit/deps').glob('wasi-*'):
+                shutil.rmtree(copy.parent / wasi.name, ignore_errors=True)
+                shutil.copytree(wasi, copy.parent / wasi.name)
     # Each mod keeps copies of its (direct and indirect) providers' WIT in wit/deps/<name>. Refresh
     # them from the mods installed here: the real kernel replaces the mock the copies came from.
     worlds = {}
@@ -229,7 +239,12 @@ def update_mods():
     for copy in [*WORK.glob('mods/*/wit/deps/*/world.wit'), *WORK.glob('stage/*/wit/deps/*/world.wit')]:
         source = worlds.get(copy.parent.name)
         if source and source != copy:
-            shutil.copy(source, copy)
+            # The provider's whole package, not only world.wit: a provider that gained a file
+            # (gateway's routes.wit) leaves a copy whose world names an interface it lacks.
+            for stale in copy.parent.glob('*.wit'):
+                stale.unlink()
+            for file in source.parent.glob('*.wit'):
+                shutil.copy(file, copy.parent / file.name)
     for folder, providers in providers_of().items():
         for provider in providers:
             watane_dev(folder, 'add', str(WORK / provider))
@@ -237,7 +252,9 @@ def update_mods():
 
 
 def providers_of():
-    """Folder (under WORK) -> the local providers watane-dev must know there, in REPOS order."""
+    """Folder (under WORK) -> the local providers watane-dev must know there, each folder after its
+    own providers: `watane-dev add` copies a provider's providers along (gateway brings vault into
+    system-one), so a provider must hold its own before a consumer adds it."""
     found = dict(STAGE_PROVIDERS)
     for repo in REPOS:
         world = WORK / 'mods' / repo / 'wit/world.wit'
@@ -246,7 +263,18 @@ def providers_of():
         names = sorted(set(re.findall(r'^\s*import mods:([a-z0-9-]+)', world.read_text(), re.M)))
         if names:
             found[f'mods/{repo}'] = [STAGED.get(name, f'mods/{name}') for name in names]
-    return found
+    ordered = {}
+
+    def visit(folder, path=()):
+        if folder in path:
+            raise SystemExit(f'providers form a cycle: {" -> ".join((*path, folder))}')
+        if folder in found and folder not in ordered:
+            for provider in found[folder]:
+                visit(provider, (*path, folder))
+            ordered[folder] = found[folder]
+    for folder in found:
+        visit(folder)
+    return ordered
 
 
 def stage_harness():
@@ -492,7 +520,7 @@ def click_demo(page, preview, space, button, done):
             preview.enable_roles(space)
         else:
             raise SystemExit(f'{preview.mod}: demo refused: {alert}')
-    raise SystemExit(f'{preview.mod}: demo still refused after approving and enabling roles')
+    raise SystemExit(f'{preview.mod}: demo still refused after approving and enabling roles: {alert}')
 
 
 def seed_rating(page, preview, space):
@@ -503,9 +531,22 @@ def seed_rating(page, preview, space):
 
 
 def seed_ranking(page, preview, space):
-    # Since S284 the page replays its own recorded comparison (D13): no owner replay here.
-    click_demo(page, preview, space, 'Rank fifteen films', '[role=status]:has-text("Recorded comparer")')
-    return '1 recorded comparison (replayed by the page)'
+    # Since S284 run-demo replays the recorded comparison itself (D13): no owner replay here. Since S499
+    # the page's button then asks the live comparer for one more turn, which needs a Claude Code the
+    # role profiles (set up after seeding) and CI do not have: call the page's run-demo directly.
+    for _ in range(4):
+        value = preview.call('ranking', 'api.run-demo', {'space': space})
+        if 'ok' in value:
+            break
+        if 'not_granted' in str(value.get('err')):
+            preview.approve(space)  # its first call declared what it needs
+        elif re.search(r'role_disabled|role_missing', str(value.get('err'))):
+            preview.enable_roles(space)
+        else:
+            raise SystemExit(f'ranking: demo refused: {value}')
+    else:
+        raise SystemExit(f'ranking: demo still refused after approving and enabling roles: {value}')
+    return '1 recorded comparison (replayed by ranking)'
 
 
 def seed_deliberation(page, preview, space):
