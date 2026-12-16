@@ -219,9 +219,16 @@ def update_mods():
             if f'watane:host@{version};' not in (host / 'host.wit').read_text():
                 raise SystemExit(f'{copy}: watane main has no watane:host@{version}')
         # The whole package, not only the files a copy had: watane-dev refuses a provider whose
-        # watane-host folder differs in any file (the harness's has accounts.wit, attitudes' had not).
+        # watane-host folder differs in any file (the harness's has accounts.wit, attitudes' had not),
+        # and a mod links the harness directly or through others (deliberation -> system-one -> vault).
         for file in host.glob('*.wit'):
             shutil.copy(file, copy / file.name)
+        # 0.2.0's accounts.wit uses wasi:http, so each such copy needs the WASI 0.3 packages beside it.
+        # Every mod that has them holds the same files; the harness kernel's are the ones copied.
+        if version != '0.1.0':
+            for wasi in (WORK / 'mods/agentic-harness/kernel/wasm/wit/deps').glob('wasi-*'):
+                shutil.rmtree(copy.parent / wasi.name, ignore_errors=True)
+                shutil.copytree(wasi, copy.parent / wasi.name)
     # Each mod keeps copies of its (direct and indirect) providers' WIT in wit/deps/<name>. Refresh
     # them from the mods installed here: the real kernel replaces the mock the copies came from.
     worlds = {}
@@ -245,7 +252,9 @@ def update_mods():
 
 
 def providers_of():
-    """Folder (under WORK) -> the local providers watane-dev must know there, in REPOS order."""
+    """Folder (under WORK) -> the local providers watane-dev must know there, each folder after its
+    own providers: `watane-dev add` copies a provider's providers along (gateway brings vault into
+    system-one), so a provider must hold its own before a consumer adds it."""
     found = dict(STAGE_PROVIDERS)
     for repo in REPOS:
         world = WORK / 'mods' / repo / 'wit/world.wit'
@@ -254,7 +263,18 @@ def providers_of():
         names = sorted(set(re.findall(r'^\s*import mods:([a-z0-9-]+)', world.read_text(), re.M)))
         if names:
             found[f'mods/{repo}'] = [STAGED.get(name, f'mods/{name}') for name in names]
-    return found
+    ordered = {}
+
+    def visit(folder, path=()):
+        if folder in path:
+            raise SystemExit(f'providers form a cycle: {" -> ".join((*path, folder))}')
+        if folder in found and folder not in ordered:
+            for provider in found[folder]:
+                visit(provider, (*path, folder))
+            ordered[folder] = found[folder]
+    for folder in found:
+        visit(folder)
+    return ordered
 
 
 def stage_harness():
