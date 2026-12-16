@@ -232,7 +232,12 @@ def update_mods():
     for copy in [*WORK.glob('mods/*/wit/deps/*/world.wit'), *WORK.glob('stage/*/wit/deps/*/world.wit')]:
         source = worlds.get(copy.parent.name)
         if source and source != copy:
-            shutil.copy(source, copy)
+            # The provider's whole package, not only world.wit: a provider that gained a file
+            # (gateway's routes.wit) leaves a copy whose world names an interface it lacks.
+            for stale in copy.parent.glob('*.wit'):
+                stale.unlink()
+            for file in source.parent.glob('*.wit'):
+                shutil.copy(file, copy.parent / file.name)
     for folder, providers in providers_of().items():
         for provider in providers:
             watane_dev(folder, 'add', str(WORK / provider))
