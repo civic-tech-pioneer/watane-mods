@@ -48,7 +48,8 @@ GITHUB = 'https://github.com/civic-tech-pioneer/'
 
 # Repo -> ref. None is the default branch's head.
 REPOS = {name: None for name in (
-    'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'system-one', 'agentic-harness')}
+    'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'vault', 'gateway', 'system-one',
+    'agentic-harness')}  # vault and gateway: system-one's providers (system-one imports mods:gateway)
 for pair in os.environ.get('DEMO_REFS', '').split():
     repo, _, ref = pair.partition('=')
     REPOS[repo] = f'origin/{ref}' if ref and not re.fullmatch(r'[0-9a-f]{40}', ref) else ref
