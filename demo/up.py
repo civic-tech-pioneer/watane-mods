@@ -520,7 +520,7 @@ def click_demo(page, preview, space, button, done):
             preview.enable_roles(space)
         else:
             raise SystemExit(f'{preview.mod}: demo refused: {alert}')
-    raise SystemExit(f'{preview.mod}: demo still refused after approving and enabling roles')
+    raise SystemExit(f'{preview.mod}: demo still refused after approving and enabling roles: {alert}')
 
 
 def seed_rating(page, preview, space):
@@ -531,9 +531,11 @@ def seed_rating(page, preview, space):
 
 
 def seed_ranking(page, preview, space):
-    # Since S284 the page replays its own recorded comparison (D13): no owner replay here.
-    click_demo(page, preview, space, 'Rank fifteen films', '[role=status]:has-text("Recorded comparer")')
-    return '1 recorded comparison (replayed by the page)'
+    # Since S284 run-demo replays the recorded comparison itself (D13): no owner replay here. Since S499
+    # the page's button then asks the live comparer for one more turn, which needs a Claude Code the
+    # role profiles (set up after seeding) and CI do not have: call the page's run-demo directly.
+    preview.until_granted('ranking', 'api.run-demo', {'space': space}, space)
+    return '1 recorded comparison (replayed by ranking)'
 
 
 def seed_deliberation(page, preview, space):
