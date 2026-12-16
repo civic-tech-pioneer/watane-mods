@@ -49,13 +49,6 @@ GITHUB = 'https://github.com/civic-tech-pioneer/'
 # Repo -> ref. None is the default branch's head.
 REPOS = {name: None for name in (
     'attitudes', 'rating', 'ranking', 'deliberation', 'triage', 'blog-based', 'system-one', 'agentic-harness')}
-# system-one moved to watane:host@0.2.0 (async-first M1, S355) while the mods that import it are
-# still on 0.1.0, and a 0.1.0 mod cannot link a 0.2.0 provider. Hold it at its last 0.1.0 commit
-# until async-first R, when every mod is on 0.2.0 and the demo is unpinned.
-REPOS['system-one'] = '495a699f839e1b2feca4dc1b772d1c25d1f6deeb'
-# agentic-harness moved its kernel and Claude Code provider to watane:host@0.2.0 in #286 (S424); hold
-# it at the commit before, for the same reason, until async-first R.
-REPOS['agentic-harness'] = 'b74b19bbdd318db260b47e3e0d1c3be41550900d'
 for pair in os.environ.get('DEMO_REFS', '').split():
     repo, _, ref = pair.partition('=')
     REPOS[repo] = f'origin/{ref}' if ref and not re.fullmatch(r'[0-9a-f]{40}', ref) else ref
@@ -214,11 +207,19 @@ def update_mods():
     stage_harness()
     # Every mod gets installed in watane main's app, so each one's copy of the host WIT is refreshed
     # from main: copies lag by comment-only edits (the harness's did), and watane-dev refuses a provider
-    # whose copy differs from its consumer's.
-    host = WORK / 'watane/host/wit/host.wit'
-    for copy in [*WORK.glob('mods/*/wit/deps/watane-host/host.wit'), *WORK.glob('mods/*/*/wit/deps/watane-host/host.wit'),
-                 *WORK.glob('stage/*/wit/deps/watane-host/host.wit')]:
-        shutil.copy(host, copy)
+    # whose copy differs from its consumer's. Each copy comes from main's folder for its own version
+    # (host/wit/v0.2.0/ for 0.2.0; host/wit/ is still 0.1.0), never a newer or older one.
+    for copy in [*WORK.glob('mods/*/wit/deps/watane-host'), *WORK.glob('mods/*/*/wit/deps/watane-host'),
+                 *WORK.glob('stage/*/wit/deps/watane-host')]:
+        version = re.search(r'^package watane:host@([0-9.]+);', (copy / 'host.wit').read_text(), re.M).group(1)
+        host = WORK / 'watane/host/wit' / f'v{version}'
+        if not host.is_dir():
+            host = WORK / 'watane/host/wit'
+            if f'watane:host@{version};' not in (host / 'host.wit').read_text():
+                raise SystemExit(f'{copy}: watane main has no watane:host@{version}')
+        for file in copy.glob('*.wit'):
+            if (host / file.name).exists():
+                shutil.copy(host / file.name, file)
     # Each mod keeps copies of its (direct and indirect) providers' WIT in wit/deps/<name>. Refresh
     # them from the mods installed here: the real kernel replaces the mock the copies came from.
     worlds = {}
