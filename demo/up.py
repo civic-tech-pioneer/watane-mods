@@ -217,9 +217,10 @@ def update_mods():
             host = WORK / 'watane/host/wit'
             if f'watane:host@{version};' not in (host / 'host.wit').read_text():
                 raise SystemExit(f'{copy}: watane main has no watane:host@{version}')
-        for file in copy.glob('*.wit'):
-            if (host / file.name).exists():
-                shutil.copy(host / file.name, file)
+        # The whole package, not only the files a copy had: watane-dev refuses a provider whose
+        # watane-host folder differs in any file (the harness's has accounts.wit, attitudes' had not).
+        for file in host.glob('*.wit'):
+            shutil.copy(file, copy / file.name)
     # Each mod keeps copies of its (direct and indirect) providers' WIT in wit/deps/<name>. Refresh
     # them from the mods installed here: the real kernel replaces the mock the copies came from.
     worlds = {}
