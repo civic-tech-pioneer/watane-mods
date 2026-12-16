@@ -534,7 +534,18 @@ def seed_ranking(page, preview, space):
     # Since S284 run-demo replays the recorded comparison itself (D13): no owner replay here. Since S499
     # the page's button then asks the live comparer for one more turn, which needs a Claude Code the
     # role profiles (set up after seeding) and CI do not have: call the page's run-demo directly.
-    preview.until_granted('ranking', 'api.run-demo', {'space': space}, space)
+    for _ in range(4):
+        value = preview.call('ranking', 'api.run-demo', {'space': space})
+        if 'ok' in value:
+            break
+        if 'not_granted' in str(value.get('err')):
+            preview.approve(space)  # its first call declared what it needs
+        elif re.search(r'role_disabled|role_missing', str(value.get('err'))):
+            preview.enable_roles(space)
+        else:
+            raise SystemExit(f'ranking: demo refused: {value}')
+    else:
+        raise SystemExit(f'ranking: demo still refused after approving and enabling roles: {value}')
     return '1 recorded comparison (replayed by ranking)'
 
 
