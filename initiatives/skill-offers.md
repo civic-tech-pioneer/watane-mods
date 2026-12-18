@@ -13,14 +13,14 @@ agentic-harness S575 named W-SKILL-CONSENT (agentic-harness design/TECHNICAL.md 
 
 | rank | story | demo | demand it builds | status |
 |---|---|---|---|---|
-| 1 | SK1: a mod offers a skill; Alice sees its content in the console, adopts it, and the watane app asks her, in words that say "skill", before the kernel stores it; sessions that name it can call it. Removing it asks her the same way | the watane app with agentic-harness's console, on Claude and on OpenAI | D-SK1 (watane's skill consent question) | W done; H waits on a release that carries W |
+| 1 | SK1: a mod offers a skill; Alice sees its content in the console, adopts it, and the watane app asks her, in words that say "skill", before the kernel stores it; sessions that name it can call it. Removing it asks her the same way | the watane app with agentic-harness's console, on Claude and on OpenAI | D-SK1 (watane's skill consent question) | done 2026-12-18 (W watane S580; H agentic-harness S576; demo checked by the S576 user-sim on the native kernel, ACCEPTED; the hosted rc.2 journeys ran in the build, a real-install run is not recorded) |
 
 ## Parts
 
 | story | project | part | charter line cited | builds on | fake | status | slices |
 |---|---|---|---|---|---|---|---|
 | SK1 | watane | W: before an agent stores or removes a skill, the person is asked in the app, in words that name a skill, and sees its local name and, for a store, the kernel's summary as untrusted plain text of at most 4 KiB; the answer reaches the kernel as agent-access answers do; refusal is distinguishable from a profile refusal; dev's fake access answers cover both questions so cloud teams can test. How it is carried and the WIT version are watane's to design | V5: "Each authority is explicit, minimal and visible, and the person can withdraw it." | none | no | agreed 2026-12-18 (round 1 ACCEPT); done 2026-12-18 (watane S580, PR #871, 1e8b10a7; in the unreleased host 0.2.0, released with the next 0.2.0 candidate) | S580 |
-| SK1 | agentic-harness | H: skill offers built (S576): offers collected, shown in full, adopted on the participant's answer, stale on change, no offering mod named; the kernel builds the summary and asks through W | owns "the providers, profiles and skills, as mods and offers that others can find, run and derive from" | W merged and released in a watane build the kernel can target | no | agreed (S575 design, merged 2ceef21b); W merged 2026-12-18; ready once a watane 0.2.0 candidate carries it | S576 (sketched) |
+| SK1 | agentic-harness | H: skill offers built (S576): offers collected, shown in full, adopted on the participant's answer, stale on change, no offering mod named; the kernel builds the summary and asks through W | owns "the providers, profiles and skills, as mods and offers that others can find, run and derive from" | W merged and released in a watane build the kernel can target | no | agreed (S575 design, merged 2ceef21b); done 2026-12-18 (agentic-harness S576, #380, fa8aa9ca, on watane v0.2.0-rc.2) | S576 |
 
 ## Demands
 
@@ -54,3 +54,4 @@ agentic-harness S575 named W-SKILL-CONSENT (agentic-harness design/TECHNICAL.md 
   rotation runs both). Not routed: every other project (its VISION owns none of it). Ledger:
   initiatives/skill-offers.md
 - 2026-12-18 Deputy Scissors (decompose, STATUS): W done (watane S580, #871). H ready once a watane 0.2.0 candidate carries it. Routed: agentic-harness (via this deputy). Not routed: others (no change).
+- 2026-12-18 20:15Z Deputy Paper (decompose, STATUS): H done (agentic-harness S576, #380, fa8aa9ca); SK1 done; the initiative's last story is done: initiative done. Routed: nobody (no part depends on H). Not routed: watane (W unchanged), others. Ledger: initiatives/skill-offers.md
