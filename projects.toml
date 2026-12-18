@@ -177,7 +177,7 @@ vision = "design/VISION.md"
 charter_from = "bc3b640"
 owns = ["a board of work items from a source, rated, ranked, and its top tested by deliberation", "where rating, ranking and deliberation meet: values carried between them as attitudes in its own labelled voice"]
 never = ["not an issue tracker: never edits, closes or assigns items", "no decision that binds the team"]
-provides = []
+provides = ["a board's current order (items, links, places, sureness) through its interface, for pages, mods and toolset agents such as the deputy (dogfood-triage T5)"]
 consumes = ["attitudes", "rating", "ranking", "deliberation"]
 
 [system-one]
@@ -189,7 +189,7 @@ charter_from = "85248d3"
 owns = ["decision-making models as a capability: the one mod that reaches the participant's System One models (Jev first) through a granted gateway, and the typed interfaces other mods call under a grant", "the contract tests and a scripted fake that each interface's consumers build against"]
 never = ["never a boundary: a judgment is content, it never approves a grant, an install or a consent", "never a key in this mod: the gateway adds it", "never a host change: it runs on the host's grants as they are", "never one vendor's protocol as the interface", "never a statement in a person's name"]
 provides = ["judge (collective-stack C8): a claim and its basis in; a verdict, a score in [0, 1] and reasons out; later interfaces as stories need them"]
-consumes = ["gateway: `secrets:gateway` send (C12) under a call grant and request scope for `api.jev.ai`", "watane: call grants (pkg 4.5)"]
+consumes = ["gateway: `secrets:gateway` send (C12) under a call grant and request scope for `api.typesafe.ai` (moved from `api.jev.ai`, system-one#83, 2026-12-18)", "watane: call grants (pkg 4.5)"]
 
 [slots]
 path = "slots"
