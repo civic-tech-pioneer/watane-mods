@@ -40,6 +40,7 @@ demo's, I do want some slick UI for it as well to showcase the capabilities in i
 2026-12-05 ~12:30 UTC, the human (relayed by the sync session, via Deputy Rock): "I want it to make real progress, not do busywork." With it: ST5 without slots ("rating, ranking and deliberation already serve several people"); its demo is several people on one of those, not P19; start attitudes P18 now on fakes of P17/P16 (FAKES-AHEAD, answered yes earlier), naming the C9 interfaces exactly as watane fixed them, and swap to the real calls once watane 0.1.4 is out.
 
 ## Stories
+| 8 | ST14: Alice imports a 30-item backlog into triage on an app she has used for weeks (16 or more spaces with boards and imports), and it finishes about as fast as on a fresh app: work in her other spaces does not slow it | triage import page on a served preview built up to 16+ spaces (the S571 slope probe data); import time near the fresh time | C1-SP and attitudes write cost (D24, demand 3: rating, ranking, deliberation) | agreed 2026-12-19 (Deputy Rock, from attitudes#199); P30 ready |
 
 | rank | story | demo | demand it builds | status |
 |---|---|---|---|---|
@@ -59,6 +60,11 @@ demo's, I do want some slick UI for it as well to showcase the capabilities in i
 | 7 | ST13: Alice's question has several judges, Jev and two outside agents; deliberation's page shows each judge's impression under its own voice, judge disagreement counts each judge once, and muting one judge hides only that one (deliberation F-JDG-4, #96) | deliberation's live-map page on a real install | D-JV1 (a judge voice per outside caller in C1) | done 2026-12-18 (P27 attitudes S582 #209; P28 deliberation S583 #207 dabb1511; demo checked by the S583 user-sim, ACCEPTED, in a real preview; a real-install run is not recorded) |
 
 ## Parts
+| ST14 | attitudes | P30 (attitudes#199): C1-SP: a subscriber learns, through a checked read, which of the spaces it may read changed since it last looked, and nothing about any other space; an unknown or too-old marker answers "re-read everything". A write into one space costs attitudes work in proportion to that space (today every write re-puts every shard). The bare `changed` event stays as it is. With C1-SP contract tests the consumers run. | V4 "every aggregate is a deterministic function of the attitudes it reads"; V6 "The aggregate contract is fixed first" | none | no | agreed 2026-12-19 (round 1 NARROW to the pull, round 2 ACCEPT) | |
+| ST14 | rating | P31: rating scopes its handling of `changed` to the readable spaces that changed (C1-SP), falling back to the full walk when told to re-read everything; scores and `scores-changed` the same with and without scoping; C2 unchanged | V6 "One interface, three callers"; V7 "Same attitudes, same scores" | P30 | no | agreed 2026-12-19 | |
+| ST14 | ranking | P32: ranking scopes its handling of `changed` to the readable spaces that changed (C1-SP), with the same fallback; C3 unchanged; retire the TECHNICAL 8 slope limit once the ST14 demo holds | V7 "Interface first" | P30 | no | agreed 2026-12-19 | |
+| ST14 | deliberation | P33: deliberation scopes its handling of `changed` to the readable spaces that changed (C1-SP), with the same fallback; C4 unchanged | V2 "Credence, not votes" | P30 | no | agreed 2026-12-19 | |
+| ST14 | triage | P29: the ST14 demo, and a new kept slow regression: a 30-item import after 16+ built-up spaces stays within a stated tolerance of the fresh import (tolerance set once P30 to P33 land; re-pin providers) | V1 "Agents rate and compare every item within minutes, so the person starts from a draft order" | P30, P31, P32, P33 | no | agreed 2026-12-19 | |
 
 | story | project | part | charter line cited | builds on | fake | status | slices |
 |---|---|---|---|---|---|---|---|
@@ -94,6 +100,10 @@ demo's, I do want some slick UI for it as well to showcase the capabilities in i
 | ST13 | deliberation | P28: several judges per question, each in its own voice (F-JDG-4, #96): Jev and each outside caller granted the judge call get their own judge label; deliberation maps each caller identity to its label and refuses a caller using a label it does not own; the page shows and mutes each judge voice; judge disagreement (F-CRD-6) counts each voice once | owns "argument maps on any subject: claims, edges that are claims, stances; credence, value of information, cruxes" | P27 | no | agreed 2026-12-18 (its own FUNCTIONAL F-JDG-4; takes the remainder of P27's NARROW); done 2026-12-18 (deliberation S583, #207, dabb1511) | S583 |
 
 ## Demands
+| D24 | P31 rating, P32 ranking, P33 deliberation | attitudes | ST14: after a write, each subscribing capability learns which of the spaces it may read changed, so it re-reads only those; it learns nothing about spaces it may not read; a write into one space costs attitudes work in proportion to that space | C1-SP |
+| D25 | P29 triage | ranking | ST14: an import's writes into one space cost ranking work in proportion to that space, not to every space it holds | C3 (unchanged) |
+| D26 | P29 triage | rating | ST14: as D25, for rating | C2 (unchanged) |
+| D27 | P29 triage | deliberation | ST14: as D25, for deliberation | C4 (unchanged) |
 
 | id | from part | to project | what the consumer needs, for which story | contract |
 |---|---|---|---|---|
@@ -133,6 +143,7 @@ demo's, I do want some slick UI for it as well to showcase the capabilities in i
 | D-JV1 | P28 deliberation | attitudes | ST13: state each judge's impression in its own checked agent voice, under deliberation's identity, so a later judge does not replace an earlier one and one judge can be muted | C1-JV |
 
 ## Contracts
+| C1-SP | attitudes | rating, ranking, deliberation (any C1 subscriber) | C1 change, need level (attitudes designs it): a checked read tells the caller which of the spaces it may read changed since its last marker; never a space it may not read; an unknown or too-old marker answers "re-read everything". The bare `changed` event is unchanged. | owned by attitudes: a changed readable space is never omitted, also when writes coalesce; an unreadable space is never reported; an unknown or old marker answers re-read all | agreed 2026-12-19 |
 
 | id | provider | consumer | text | contract tests | status |
 |---|---|---|---|---|---|
@@ -191,6 +202,8 @@ demo's, I do want some slick UI for it as well to showcase the capabilities in i
 - 2026-12-12, decompose (ST7b): watane NARROWed D-v3 (an app-made "all keys" label for scope `*`): the install shows a mod's scope text verbatim and makes no other reading of it (pkg 4.2, F-VAULT-4). Unsettled after round 2 (no project took the label); with the human (Open questions). The vault's scope text for the gateway is `*`.
 - 2026-12-18 (Deputy Scissors, decompose): ST13 split. attitudes NARROWed the outside-judge guarantee: it guarantees the capability identity and role, and which caller is which judge is deliberation's claim (deliberation sees the host caller identity; attitudes sees only its immediate caller). The remainder falls in P28, which deliberation's own FUNCTIONAL (F-JDG-4) already asks for, so no round 2. Not a weakened check: no voice outside a capability's own namespace becomes possible; the trust move is written in both TECHNICALs.
 
+- 2026-12-19, decompose (Deputy Rock), ST14 / C1-SP: the pull route, not a space in the broadcast `changed`. watane sends one event value to every subscriber, so a space id there would tell a mod with no grant which space was written and when. A checked read meets D24 with no host change and leaks nothing; per-subscriber delivery from the host would need a watane demand this story does not need. The bare event's timing signal is today's accepted state and unchanged. Rating, ranking and deliberation need only the space, not subjects.
+
 ## Open questions
 
 - D13 settled 2026-12-02 ~07:50 CET, the human (relayed by the sync session): (a). "I don't see why not." A capability's own page may replay its one-click demo into a space with no live attitudes (stamped recorded, own declared roles and kinds only, no session). Routed to attitudes as P15; rating, ranking and deliberation drop the D13 known limit when P15 lands.
@@ -248,3 +261,4 @@ demo's, I do want some slick UI for it as well to showcase the capabilities in i
 - 2026-12-18 Deputy Scissors (decompose): SPLIT ST13 (new story, deliberation#96): P27 -> attitudes (full; ready), P28 -> deliberation (full; builds on P27); CONTRACT C1-JV -> attitudes, deliberation (identical). Round 1 consult: attitudes ACCEPT, NARROW mapping to deliberation. Routed: both via this deputy (watane rotation runs them). Not routed: rating, ranking, triage (an unlabelled relay behaves as before; no change to what they deliver). Ledger: initiatives/collective-stack.md
 - 2026-12-18 10:55Z Deputy Scissors: STATUS P27 done (attitudes S582, #209, 668e1c6e) -> deliberation (P28 builds on it; ready). Not routed: rating, ranking, triage (unlabelled relay unchanged).
 - 2026-12-18 16:40Z Deputy Paper (decompose): STATUS P28 done (deliberation S583, #207, dabb1511); ST13 done (S583 user-sim ACCEPTED). Re-rank: ST5 and ST7b wait on the human's demos (rating#84; rc Mac test), P24c waits on the ST7b demo; no part of this initiative is ready. Routed: nobody (no open part depends on P28). Not routed: attitudes, rating, ranking, triage (nothing they deliver changes). Ledger: initiatives/collective-stack.md
+- 2026-12-19 ST14 from attitudes#199 (SPLIT new story, CONTRACT C1-SP, DECISION pull route): Routed: Deputy Rock (attitudes, rating, ranking, deliberation, triage deputies are this rotation) full: P30 ready now. Not routed: watane (attitudes NEEDs nothing from it after round 2), the human (no overlap, gap or weakened check: no subscriber learns more than today). Consults: round 1 all five, round 2 attitudes. Ledger: initiatives/collective-stack.md
