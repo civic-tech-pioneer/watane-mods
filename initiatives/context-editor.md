@@ -3,6 +3,7 @@
 ## Intent
 
 - 2026-12-06 (the human, relayed by session "Real-time context editor mod"): "message the active deputy to do proper decomposition/slicing". The project: a watane mod where the person talks (typed or macOS dictation in v0) to a context; each utterance becomes a few changes from a closed set, each citing its utterance; the view is a fold over the log, with versioned fragments, free relation labels, focus, lenses and cuts; a graph pane, a document/cut pane and a replay scrubber. Settled by the human the same day (not to reopen): VB5 is no non-goal (asking first is only the start); a drag is a gesture recorded as a change; who writes policies waits until policies are built; agent turns go through the agent layer; the context lives in the mod's own storage for now; live speech is Later. Vision order of work (context-editor design/VISION.md): "V1, V2, V3 and V8 come first ... V5 follows inside the same prototype ... V6 and V7 come next".
+- 2026-12-19, the human, choosing option b of S577 F1.2 (context-editor#49): "b: decompose first". Option b as put to them: "a watane change first: the host tells a tool's mod which session (or a per-session handle the starter learns at start) is calling, a cross-project part through /decompose, which delays F-LNS-4 by one watane slice".
 
 ## Stories
 
@@ -14,6 +15,7 @@
 | 4 | CE4: switch to a garden project and back; "drop the map thing" becomes proposals and one question that the answer settles; a failed translation is marked with its cause (J3, J4) | same page | E4 | done on the mock (S409, context-editor#9, 5028f57d, 2026-12-06); demo waits on A2's release |
 | 5 | CE5: "say a requirement blocks another when it must land first" and a later utterance draws blocks (J7) | same page | E5 | done on the mock (S409, context-editor#9, 5028f57d, 2026-12-06); demo waits on A2's release |
 | 6 | CE6: a lens over the functional document, follow realises, block the garden; compile, reorder "constraints first", copy the text shown (J6) | same page | E6 (copy from a mod page unproven: W-copy) | done on the mock (S410, context-editor#11, b1c7527c, 2026-12-06); demo waits on A2's release |
+| 7 | CE7: Alice's agent, started from the context-editor page, reads her whole context (every fragment, version, relation and utterance) while no lens is chosen (roam, F-LNS-4); the read grant reaches only that one agent session, so another session of hers, even with the same profile and read-toolset consent, is refused | context-editor page in the real app: the started session reads; a second session that learned the grant string is refused | D-CE3 (session identity), D-CE4 open | agreed 2026-12-19 for E7 and W2; D-CE4 (agentic-harness) awaits its round-1 consult |
 
 ## Parts
 
@@ -28,6 +30,8 @@
 | CE1 to CE6 | agentic-harness | A1: nothing new: `mods:agent@0.1.0` `sessions` as built (C5): a tool-less text turn in a profile the mod offers and the participant allows; failure as typed `start` errors or `idle {failed}`; the mock harness answers from a script | owns "the capabilities other mods rely on: sessions, asks, consent, limits, resume, both backends" | none | no | done (existing) | |
 | CE1 to CE6 | agentic-harness | A2 (narrowed round 2): the kernel and the Claude provider (`claude-code`) published as released mods on a channel, installable in the watane app (v0.1.4 or later), with C5's conformance run against the installed release; ChatGPT needs no separate mod (the kernel's own loop). A separate OpenAI backend mod, a checked provider and a recurring release process stay off | owns "the kernel mods:agent with its console, in this repository"; "the providers, profiles and skills, as mods and offers that others can find, run and derive from" | none | no | agreed (round 2, 2026-12-06, NARROW); publisher: the human's own identity and channel (agentic-harness#271, "My own identity"); sketched in agentic-harness PLAN (#272); in flight (agentic-harness#273, r1) | |
 | CE1 to CE6 | watane | W1: nothing new: state storage (get, put, delete; the mod keeps its own key scheme; 4 MiB per value, 256 MiB per mod), live page events, a Call grant on mods:agent | owns "watane adds only the general capabilities that mods cannot provide themselves" | none | no | done (existing) | |
+| CE7 | context-editor | E7: the roam read path over a context, bound to the one agent session the editor started (finishes the S577 design, context-editor#49, then builds F-LNS-4): the mod keeps the identity of the session its own start created and refuses a call from any other | ACCEPT "V6 Exact context for exact work. While building context, an agent may roam the whole of it, find links and name conflicts." | W2; A3 if D-CE4 lands there | no | agreed 2026-12-19 (held until W2, and A3 if any, are done) | S577 |
+| CE7 | watane | W2: D-CE3: when an agent session calls a tool of a mod, the host shows the mod an identity of the calling session: opaque (the mod cannot name, call or reach the session with it), unforgeable, stable for that session's life, never presented by a different session, and known to the starter when the session starts; consent and grants unchanged. With C-session contract tests the consumers run | ACCEPT, NARROW (remainder to E7: the mod records and compares) "watane stays thin: the mods do the work wherever they can, and watane adds only what mods cannot do for themselves"; "Each authority is explicit, minimal and visible" | nothing | no | agreed 2026-12-19 (round 1); a security-boundary edit to spec/TECHNICAL 6 (W38/W39: a tool's mod sees the caller, never the toolset), widening what a mod sees, not weakening a check: the adversary runs | |
 
 ## Demands
 
@@ -36,6 +40,8 @@
 | D-CE1 | E1 | agentic-harness | CE1 to CE6: for each utterance, run one agent turn on the participant's own plan with a prompt the mod composes, read the answer text, show that a turn runs and when and why it failed; no tools, files or shell; a stand-in that answers from a script for tests and previews | C-agent |
 | D-CE2 | E1 (its demo) | agentic-harness | CE1 to CE6 demos: the kernel, and the backend for the participant's plan, installable from a published release | C-rel |
 | W-copy | E6 | watane | CE6: put the compiled text on the clipboard from the mod's page on a click. Not a demand yet: the consult found no rule against it and no test; E6 proves it first and raises it only if it fails | none yet |
+| D-CE3 | E7 | watane | CE7: the tool's mod can tell which agent session calls it, comparing it with the session its own start created, and refuse every other session; the identity is known at start and stable for the session's life | C-session |
+| D-CE4 | E7 / W2 | agentic-harness | CE7: context-editor starts its session through the kernel (C5 `sessions.start`), not the host directly, so the starter learns the session identity of D-CE3 only if the kernel's start answer carries it (or the host gives it to the kernel's caller another way). OPEN: round-1 consult with agentic-harness not yet run | none yet |
 
 ## Contracts
 
@@ -43,16 +49,19 @@
 |---|---|---|---|---|---|
 | C-agent | agentic-harness | context-editor | C5 as built: `mods:agent@0.1.0` `sessions`; `start(key, profile, overlay, input)`, the answer read from the session's `message` entries until the `turn` entry ends `idle`; failure as `start` errors or `idle {failed {error}}`; a profile the mod offers and the participant allows | C5 conformance (case 86, AGT-J7), run against the kernel and the mock harness | agreed (round 1, 2026-12-06) |
 | C-rel | agentic-harness | context-editor | the kernel (and the Claude provider) is installable from a published release and exports `mods:agent@0.1.0` `sessions` as C5 says | the C5 conformance suite against the installed release | agreed |
+| C-session | watane | context-editor (any tool mod) | when an agent session calls a tool of a mod, the mod learns an identity of the calling session that it can compare with the session it started; the identity is known to the starter at start, stable for the session's life, opaque, and a different session never presents the same identity | owned by watane: two sessions of one participant and profile present different identities; one session presents the same identity on every call; the starter's value equals the call-time value; the identity reaches nothing | proposed 2026-12-19 |
 
 ## Decisions
 
 - 2026-12-06, decompose (Deputy Scissors): one story per journey, ranked by the vision's order of work (V1, V2, V3, V8; then V5; then V6, V7). J3 and J4 form one story (both V5). E2 and E3 may run beside each other after E1 (the context-editor consult); E5 is small and may go before E4. Every story's first unbuilt feature is E1, so E1 goes first.
 - 2026-12-06, decompose: E1 builds on the mock harness (the fakes rule: need, the kernel unreleased, and tests without a plan; confidence, the mock passes C5's conformance suite). Done only with its demo on the released kernel.
+- 2026-12-19, decompose (Deputy Scissors): W2's round-1 NARROW settles without the human: its remainder (record and compare) falls inside E7, which context-editor ACCEPTed. The mechanism the watane consult named (where the identity is read) is left out of the ledger: the provider's deputy designs it. The consults' refinement (known at start, stable, never reused, opaque) is the need, so it enters D-CE3 and C-session.
 
 ## Open questions
 
 - the human: who publishes the agent layer's release (A2), under which identity and on which channel; asked through a human-gate issue in agentic-harness.
 - watane / context-editor: copy from a mod page (W-copy), proven in E6.
+- Deputy Rock (next deputy) / decompose: D-CE4: run the round-1 consult with agentic-harness (does C5 `sessions.start` need to return, or pass through, the host's session identity of D-CE3?), then round 2 to watane and context-editor only if it changes W2 or E7. Waiting on: the next deputy.
 
 ## Routing log
 
@@ -61,3 +70,5 @@
 - 2026-12-06 ~16:25 UTC (Deputy Rock): the human answered agentic-harness#271 "My own identity" (option a). A2 sketched in agentic-harness factory/PLAN.md (PR #272); its real publish is the human's one command on their Mac.
 - 2026-12-06 ~17:25 UTC (Deputy Rock): STATUS E1 done on the mock (S407, context-editor#4). E2 and E3 ready; one slice S408 in context-editor (same page). Routed: context-editor (its deputy is me; S408 sketched). Not routed: agentic-harness (A2 unchanged, in flight), watane (nothing new). Ledger: initiatives/context-editor.md
 - 2026-12-06 ~18:15 UTC (Deputy Paper): STATUS E2 and E3 done on the mock (S408, context-editor#6, 3c180dbd). Next ready: E5 (small) and E4, each built on E1 only; CE2/CE3 demos on the released kernel wait on A2. Ledger: initiatives/context-editor.md
+
+- 2026-12-19 ~10:40 UTC (Deputy Scissors, decompose): INTENT (the human, S577 F1.2 b) + SPLIT CE7. Round 1: context-editor ACCEPT E7, NEED D-CE3; watane ACCEPT W2, NARROW (remainder to E7, settled). New demand D-CE4 on agentic-harness found, its consult not yet run. Routed: ledger only (all three deputies are this rotation; context-editor#49 told to hold, comment 7865126269). Not routed: the human (no overlap, gap or weakened check; W2 widens what a mod sees and weakens no check). Not yet handed off: W2 waits for D-CE4 to settle whether the start path changes.
