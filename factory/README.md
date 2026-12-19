@@ -55,6 +55,24 @@ commits and merged PRs. Any other change (a design edit by hand, a factory sync)
 PR, after a look at the `Touches` of the slices in flight: a direct commit to files a slice owns
 makes that slice's rebase someone else's problem.
 
+## Process caps (the human, 2026-12-16)
+
+Main-line work comes first; these caps keep the pipeline from feeding itself. They hold in every
+project until the human lifts them.
+
+- **Upkeep share.** At most one upkeep slice (upkeep, flaky, guard, test-cost, lint or CI repair)
+  for every three main-line slices a project hands out. Two exceptions, each named as such in the
+  sketch: a red `main` that blocks every slice, and a security advisory on a dependency. An upkeep
+  finding that waits gets an issue, not a slice.
+- **Plan changes ride a slice.** A change to `PLAN.md` goes in the commit or pull request of the
+  slice it is about (its sketch with its hand-out, its done line with its merge). No pull request
+  holds a `PLAN.md` change alone; a change with no slice to ride (a human answer, a re-rank) waits
+  for the next one, or goes in at most one plan commit a day.
+- **Spec structure frozen until 2026-12-30.** No change to spec templates, lint rules, id schemes or
+  the split of documents, in any project or in the plugin. Spec edits that a slice needs, a
+  contradiction fixed in the document that owns the fact, and a vision change the human approved
+  still go in.
+
 ## Test pyramid
 
 Each behaviour is proven at the lowest level that can show it; a higher level only proves that

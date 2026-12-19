@@ -1,6 +1,8 @@
 # watane-mods: a collection of watane mods
 
-Each top-level folder except `factory/` is one mod, its own git repository with its own remote;
+`VISION.md` is the vision of the collection as a whole; each project's own vision is governed by it.
+
+Each top-level folder except `factory/`, `demo/` and `initiatives/` is one mod, its own git repository with its own remote;
 this repository ignores them (`.gitignore`). `projects.toml` lists every project the factory works
 on, watane included.
 
