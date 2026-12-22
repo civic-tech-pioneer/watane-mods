@@ -1,5 +1,6 @@
 """Unit tests of demo/up.py's kept-home steps, with the preview's page calls mocked (no app, no Mac):
 python3 -m unittest discover -s demo -p 'test_*.py'"""
+import io
 import os
 import subprocess
 import sys
@@ -142,6 +143,17 @@ class Judge(unittest.TestCase):
         steps = self.steps([{'key': 'jev.key', 'source': 'missing'}],
                            [{'host': 'api.example.com', 'header': 'Authorization', 'value': 'Bearer {jev.key}'}])
         self.assertEqual(len(steps), 2)
+
+    def test_a_vault_that_cannot_list_its_keys_is_a_step_not_a_crash(self):
+        def call(self, local, fn, args):
+            if local == 'vault':
+                raise up.urllib.error.HTTPError('http://vault', 422, 'Unprocessable Entity', None,
+                                                io.BytesIO(b'{"error":{"code":"not_granted"}}'))
+            return {'ok': []}
+        with mock.patch.object(up.Preview, 'call', call):
+            steps = up.judge_steps({})
+        self.assertIn('environment access', steps[0])
+        self.assertEqual(len(steps), 3)
 
     def test_key_and_route_are_enough(self):
         self.assertEqual(self.steps([{'key': 'jev.key', 'source': 'typed'}],
