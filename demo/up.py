@@ -38,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
@@ -781,9 +782,18 @@ def judge_steps(urls):
     vault holds the key and the gateway's route adds it to the request (system-one F-KEY-1), so this
     asks those two mods, as their own pages do. Neither ever returns the key's value."""
     page, steps = Preview('system-one', urls), []
-    keys = page.ok('vault', 'manage.list', None)
-    if not any(row['key'] == JEV_KEY and row['source'] != 'missing' for row in keys):
-        steps.append(f'Vault > Open: key {JEV_KEY}, value your Jev key, Save')
+    enter_key = f'Vault > Open: key {JEV_KEY}, value your Jev key, Save'
+    try:
+        keys = page.ok('vault', 'manage.list', None)
+        if not any(row['key'] == JEV_KEY and row['source'] != 'missing' for row in keys):
+            steps.append(enter_key)
+    except urllib.error.HTTPError as refused:
+        if b'not_granted' not in refused.read():
+            raise
+        # A new install leaves the vault's environment grant off (the person ticks it), and its key
+        # list needs it (vault#26). Turning it on is theirs, so say so.
+        steps.append('Vault: turn on its WATANE_VAULT_ environment access under "What it may do" (its key list needs it)')
+        steps.append(f'{enter_key}, unless the page lists it')
     routes = page.ok('gateway', 'routes.list', None)
     if not any(row['host'] == JEV_HOST and f'{{{JEV_KEY}}}' in row['value'] for row in routes):
         steps.append(f'Gateway > Open: host {JEV_HOST}, header Authorization, value template Bearer {{{JEV_KEY}}}, Save')
