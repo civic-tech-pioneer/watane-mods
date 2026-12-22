@@ -22,5 +22,5 @@ blog-based). The first run sets a kept home up once (`~/.cache/watane-demo/home`
 each one-click demo loaded, your Claude Code chosen, the role profiles saved and allowed to attitudes,
 deliberation's live demo approved and triage's demo board rated, ranked and tested. Later runs only
 start the app, reinstall a mod whose source moved, and drive an app already running without a restart;
-`--fresh` starts over. The judge key is the one step left to the human (System One's manager page). The
+`--fresh` starts over. The judge key is the one step left to the human (the key in the vault, its route in the gateway). The
 `demo` workflow runs it every night (`--check`, always fresh).

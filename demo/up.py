@@ -21,8 +21,9 @@
     demo/up.py --check    a fresh setup, then quit; exits non-zero on any failure (CI, which has no
                           Claude Code: the agent setup is skipped when `claude` is not found)
 
-One step is yours, once: System One's judge key (Jev), which deliberation's and triage's judge use.
-The script says when it is missing and where to paste it; the kept home keeps it.
+One step is yours, once: the judge (Jev) that deliberation and triage use needs your key in the vault
+and a route for it in the gateway. The script says which is missing and what to type where; the kept
+home keeps both.
 
 The app is a driver build (watane's test driver, never a release build): the script answers its
 consent questions with Approve, as the person would, in this demo home only. Everything lives in
@@ -59,7 +60,7 @@ WATANE_REF = REPOS.pop('watane', None) or 'origin/main'
 # (providers()), so a mod that gains one needs no edit here. The real agent harness (stage/agent)
 # and System One take the places of the scripted mock and fake the mods' CI uses: one home holds one
 # mods:agent and one mods:system-one. The demos replay recorded answers, so they need no live agent;
-# real sessions need your Claude Code, and System One needs your judge key.
+# real sessions need your Claude Code, and the judge needs your Jev key.
 STAGED = {'agent': 'stage/agent'}  # package -> folder, where it is not mods/<package>
 STAGE_PROVIDERS = {'stage/agent': ['stage/claude-code']}
 # Installed in this order; each install brings along its local providers (one consent each).
@@ -83,6 +84,7 @@ SETUP = WORK / 'setup.json'  # what the kept home already holds
 # The spaces the live demos use, with each capability's approval and roles there: deliberation's
 # "Explore live" opens the typed question in `demo` and runs its proposer roles (ui-src/src/Demo.tsx).
 LIVE = {'deliberation': 'demo'}
+JEV_KEY, JEV_HOST = 'jev.key', 'api.typesafe.ai'  # the vault's key and the gateway's route the judge uses
 # Triage's board, made once on its page's own space with the agent role profiles, so the board
 # opens ready: its items rated by `rater`, compared by `comparer` (triage ui-src/src/App.tsx).
 BOARD_SPACE = 'default'
@@ -774,14 +776,18 @@ def setup_board(urls, done, agents, save):
     return failures
 
 
-def judge_key_missing(browser, urls):
-    page = browser.new_page()
-    page.goto(urls['system-one'])
-    page.wait_for_selector('text=Recent requests by mod')
-    page.wait_for_timeout(1500)
-    missing = page.locator('text=No judge key yet').count() > 0
-    page.close()
-    return missing
+def judge_steps(urls):
+    """What the judge (Jev) still needs from the person, as lines to print; none when it is ready. The
+    vault holds the key and the gateway's route adds it to the request (system-one F-KEY-1), so this
+    asks those two mods, as their own pages do. Neither ever returns the key's value."""
+    page, steps = Preview('system-one', urls), []
+    keys = page.ok('vault', 'manage.list', None)
+    if not any(row['key'] == JEV_KEY and row['source'] != 'missing' for row in keys):
+        steps.append(f'Vault > Open: key {JEV_KEY}, value your Jev key, Save')
+    routes = page.ok('gateway', 'routes.list', None)
+    if not any(row['host'] == JEV_HOST and f'{{{JEV_KEY}}}' in row['value'] for row in routes):
+        steps.append(f'Gateway > Open: host {JEV_HOST}, header Authorization, value template Bearer {{{JEV_KEY}}}, Save')
+    return steps
 
 
 def main():
@@ -831,7 +837,7 @@ def main():
                 done['live'] = True
                 SETUP.write_text(json.dumps(done, indent=1))
             failures = setup_board(urls, done, agents, lambda: SETUP.write_text(json.dumps(done, indent=1)))
-            judge_missing = judge_key_missing(browser, urls)
+            judge_todo = judge_steps(urls)
             browser.close()
     except BaseException:
         if check:
@@ -844,11 +850,12 @@ def main():
         if local not in SHOWCASES:
             print(f'  {local:<13} {url}')
     print(f'\n  Agents: {"ready (role profiles: " + ", ".join(PROFILES) + ")" if agents else "off (no Claude Code)"}')
-    if judge_missing:
-        print('  Judge: no key yet. Once, in the app: Mods (⇧⌘M) > System One > Manage > Judge key: paste\n'
-              '         your Jev key, origin https://api.typesafe.ai. This home keeps it.')
+    if judge_todo:
+        print('  Judge: not ready. Once, in the app (this home keeps it), Mods (⇧⌘M) >')
+        for step in judge_todo:
+            print(f'         {step}')
     else:
-        print('  Judge: key set')
+        print('  Judge: key and route set')
     if failures:
         print('\n  Not done (the next run retries it):')
         for failure in failures:
