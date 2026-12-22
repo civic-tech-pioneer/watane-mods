@@ -690,19 +690,11 @@ def setup_agents(app, browser, urls):
     manager.page.close()
 
 
-def answered(complete):
-    """An agent answers seconds after its run; attitudes says session_incomplete until then."""
-    for _ in range(200):
-        reply = complete()
-        if reply.get('err') != 'session_incomplete':
-            return reply
-        time.sleep(3)
-    return {'err': 'no answer in 10 minutes'}
-
-
 def rate_board(page, board, rated, mark):
-    """What the page's Run raters and Run comparer do, one session at a time (agentic-harness 9.5).
-    `rated` holds the "subject dimension" pairs an earlier run rated, which are not rated again; `mark`
+    """What the page's Run raters and Run comparer do, one session at a time (agentic-harness 9.5): each
+    call is one whole agent turn and answers when the agent has (triage S538). A cell or pair another run
+    still holds is left (triage F-AGT-4): a held cell is a failure, so a later run rates it; a held pair
+    is passed over. `rated` holds the "subject dimension" pairs an earlier run rated, which are not rated again; `mark`
     records one just rated. Returns the failures (a refused or unanswered call): none means every item
     is rated on every dimension and the comparer ran out of pairs."""
     failures = []
@@ -715,31 +707,26 @@ def rate_board(page, board, rated, mark):
             key = f'{item["subject"]} {dim}'
             if key in rated:
                 continue
-            job = {'board': board, 'subject': item['subject'], 'dimension': dim}
-            run_reply = page.call('triage', 'api.run-rater', job)
-            if 'ok' not in run_reply and run_reply.get('err') != 'already_claimed':
-                failures.append(f'triage: run-rater {item["subject"]} {dim} -> {run_reply}')
-                continue
-            reply = answered(lambda: page.call('triage', 'api.complete-rater', job))
+            reply = page.call('triage', 'api.run-rater', {'board': board, 'subject': item['subject'], 'dimension': dim})
             if 'ok' not in reply:
-                failures.append(f'triage: complete-rater {item["subject"]} {dim} -> {reply}')
+                failures.append(f'triage: run-rater {item["subject"]} {dim} -> {reply}')
                 continue
             mark(key)
     log(f'triage: {len(dims)} dimensions of {len(items)} items rated by agent raters'
         + (f', {len(failures)} refused' if failures else ''))
     if failures:
         return failures  # the comparer orders rated items: compare once they all are
-    pairs = 0
+    pairs, held = 0, []
     for _ in range(20):
-        pair = page.call('triage', 'api.run-comparer', {'board': board, 'lens': lens})
-        if pair.get('err') == 'no_pair':
+        reply = page.call('triage', 'api.run-comparer', {'board': board, 'lens': lens, 'skip': held})
+        error = str(reply.get('err', ''))
+        if error == 'no-pair':
             break
-        if 'ok' not in pair:
-            failures.append(f'triage: run-comparer -> {pair}')
-            break
-        reply = answered(lambda: page.call('triage', 'api.complete-comparer', {'board': board, 'pair': pair['ok']}))
+        if error.startswith('claim-held:'):
+            held = [*held, error.removeprefix('claim-held:')]
+            continue
         if 'ok' not in reply:
-            failures.append(f'triage: complete-comparer {pair["ok"]} -> {reply}')
+            failures.append(f'triage: run-comparer -> {reply}')
             break
         pairs += 1
     log(f'triage: {pairs} pairs compared by the agent comparer')
