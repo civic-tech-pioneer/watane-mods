@@ -19,10 +19,12 @@ DIMS = ['d1', 'd2']
 
 class FakeHost:
     """attitudes and triage as the preview's /call answers them; `refuse` names calls answered
-    with not_granted, `pairs` how many pairs the comparer has before no_pair."""
+    with not_granted, `pairs` how many pairs the comparer has before no-pair, `held` the pairs another
+    run holds. A call triage's WIT does not have, or one without its arguments, fails the test."""
 
-    def __init__(self, refuse=(), pairs=2, access=(), roles=()):
+    def __init__(self, refuse=(), pairs=2, access=(), roles=(), held=()):
         self.refuse, self.pairs, self.access, self.roles = set(refuse), pairs, list(access), list(roles)
+        self.held = list(held)
         self.calls = []
 
     def call(self, preview, local, fn, args):
@@ -34,11 +36,14 @@ class FakeHost:
         if fn == 'api.get':
             return {'ok': {'dimensions': [{'id': d, 'name': d} for d in DIMS] + [{'id': 'h', 'name': 'holds up'}],
                            'items': [{'subject': s, 'gone': False} for s in ITEMS]}}
-        if fn in ('api.run-rater', 'api.complete-rater', 'api.complete-comparer'):
+        if fn == 'api.run-rater':
             return {'ok': 'id'}
         if fn == 'api.run-comparer':
+            for pair in self.held:
+                if pair not in args['skip']:
+                    return {'err': f'claim-held:{pair}'}
             if self.pairs == 0:
-                return {'err': 'no_pair'}
+                return {'err': 'no-pair'}
             self.pairs -= 1
             return {'ok': f'pair-{self.pairs}'}
         if fn == 'api.test-top':
@@ -84,6 +89,14 @@ class Board(unittest.TestCase):
         self.assertEqual(board(host, done, agents=True), [])
         self.assertNotIn('api.run-rater', host.role_calls())
         self.assertIn('api.run-comparer', host.role_calls())
+
+    def test_held_pairs_are_passed_over(self):
+        done, host = {'locals': LOCALS}, FakeHost(pairs=2, held=['pair:a:b', 'pair:b:c'])
+        self.assertEqual(board(host, done, agents=True), [])
+        skips = [args['skip'] for fn, args in host.calls if fn == 'api.run-comparer']
+        self.assertEqual(skips[-1], ['pair:a:b', 'pair:b:c'])
+        self.assertEqual(len(skips), 5)  # two held, two compared, no pair left
+        self.assertTrue(done['board-agents'])
 
     def test_f1_1_failed_test_top_is_reported_and_retried(self):
         done = {'locals': LOCALS}
