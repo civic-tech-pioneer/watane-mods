@@ -127,6 +127,27 @@ class Board(unittest.TestCase):
         self.assertEqual(again.calls, [])
 
 
+class Judge(unittest.TestCase):
+    def steps(self, keys, routes):
+        answers = {('vault', 'manage.list'): {'ok': keys}, ('gateway', 'routes.list'): {'ok': routes}}
+        with mock.patch.object(up.Preview, 'call', lambda self, local, fn, args: answers[local, fn]):
+            return up.judge_steps({})
+
+    def test_a_fresh_home_needs_the_key_and_the_route(self):
+        steps = self.steps([], [])
+        self.assertEqual([step.split(' >')[0] for step in steps], ['Vault', 'Gateway'])
+        self.assertIn('Bearer {jev.key}', steps[1])
+
+    def test_a_missing_reference_or_another_route_does_not_count(self):
+        steps = self.steps([{'key': 'jev.key', 'source': 'missing'}],
+                           [{'host': 'api.example.com', 'header': 'Authorization', 'value': 'Bearer {jev.key}'}])
+        self.assertEqual(len(steps), 2)
+
+    def test_key_and_route_are_enough(self):
+        self.assertEqual(self.steps([{'key': 'jev.key', 'source': 'typed'}],
+                                    [{'host': 'api.typesafe.ai', 'header': 'authorization', 'value': 'Bearer {jev.key}'}]), [])
+
+
 class Grants(unittest.TestCase):
     def test_f1_4_grant_retry_approves_only_this_demos_mods(self):
         def grant(identity):
