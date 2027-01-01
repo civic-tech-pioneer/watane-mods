@@ -16,7 +16,16 @@ Installed from a publisher, Rating, Ranking, Deliberation and Triage could not m
 
 ## How to update
 
-**Attitudes first, then Rating, Ranking and Deliberation, then Triage.** The new mods do not start with the old Attitudes. If you start with another one, watane installs the newer ones it needs along with it, when it can find them. If it cannot, the update is refused and names what is missing; nothing is lost.
+**Do you have mods you built yourself (Attitudes, Rating, Ranking, Deliberation, Triage or the mods they use)? Remove those first, and choose to keep their data.** If the published ones come first, the links to Attitudes lead to "not found", and removing your own builds afterwards does not repair that.
+
+Then, in the watane app:
+1. Choose **Add mod**.
+2. Paste the install link of Triage, also when Triage is already installed.
+3. Choose **Continue**. watane installs or updates the other four along with it. For an update it asks nothing.
+
+The window gives no message afterwards: you see that it worked by the new version numbers in the table above. If you publish these mods yourself, the Updates page keeps saying "Nothing needs you"; use the steps above.
+
+You can also do it with one link per mod: **Attitudes first, then Rating, Ranking and Deliberation, then Triage.** The new mods do not start with the old Attitudes. If you start with another one, watane installs the newer ones it needs along with it, when it can find them. If it cannot, the update is refused and names what is missing; nothing is lost.
 
 ## What to do once
 
@@ -27,7 +36,7 @@ Installed from a publisher, Rating, Ranking, Deliberation and Triage could not m
 
 These approvals include everything; you need no "Let it state as you".
 
-**If you go from mods you built yourself to the published ones:** these are separate mods to watane, each with its own data. The published ones start empty: what you made with your own builds does not move along. If you remove your own builds, choose to keep their data; the published mods do not show it.
+**If you go from mods you built yourself to the published ones:** these are separate mods to watane, each with its own data. The published ones start empty: what you made with your own builds does not move along, and neither do the keys you gave your own Vault. Kept data is there again when you install your own builds again.
 
 **If you made boards, scales, rankings or questions with mods you built yourself, and update those with a newer build of your own:** all of it stays. Then, for each space:
 - On Attitudes, choose "Let it state as you" for Rating and for Ranking, and for Deliberation if you had approved it to write there. Until then their pages refuse your scores, choices and stances, say so, and save nothing.
