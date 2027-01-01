@@ -27,7 +27,9 @@ Installed from a publisher, Rating, Ranking, Deliberation and Triage could not m
 
 These approvals include everything; you need no "Let it state as you".
 
-**If you made boards, scales, rankings or questions with mods you built yourself:** all of it stays. Then, for each space:
+**If you go from mods you built yourself to the published ones:** these are separate mods to watane, each with its own data. The published ones start empty: what you made with your own builds does not move along. If you remove your own builds, choose to keep their data; the published mods do not show it.
+
+**If you made boards, scales, rankings or questions with mods you built yourself, and update those with a newer build of your own:** all of it stays. Then, for each space:
 - On Attitudes, choose "Let it state as you" for Rating and for Ranking, and for Deliberation if you had approved it to write there. Until then their pages refuse your scores, choices and stances, say so, and save nothing.
 - Approve Deliberation when "Top, tested" on your board asks for it.
 - Go through the drafts that still wait on Attitudes. **If you confirm an old draft after giving a newer score, choice or stance, the old one replaces the newer one.** Drop what is out of date. The list does not show titles or dates yet, so if you are not sure which draft is which, leave it waiting: a draft that waits changes nothing.
