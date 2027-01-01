@@ -16,7 +16,7 @@ Installed from a publisher, Rating, Ranking, Deliberation and Triage could not m
 
 ## How to update
 
-**Attitudes first, then Rating, Ranking and Deliberation, then Triage.** The new mods do not start with the old Attitudes. In the wrong order the update is refused and names what is missing; nothing is lost.
+**Attitudes first, then Rating, Ranking and Deliberation, then Triage.** The new mods do not start with the old Attitudes. If you start with another one, watane installs the newer ones it needs along with it, when it can find them. If it cannot, the update is refused and names what is missing; nothing is lost.
 
 ## What to do once
 
