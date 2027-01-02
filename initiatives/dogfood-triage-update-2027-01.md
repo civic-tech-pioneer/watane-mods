@@ -36,6 +36,15 @@ You can also do it with one link per mod: **Attitudes first, then Rating, Rankin
 
 These approvals include everything; you need no "Let it state as you".
 
+**If you want Claude to rate and compare for you:** approving access is not enough.
+1. In watane's Settings, choose Claude Code. You must be signed in to it (`claude auth login` in a terminal).
+2. In the manager of the agent harness, save two profiles, `rater` and `comparer`, and allow Attitudes to use both.
+3. On the Attitudes page, turn on the four agent roles for the space of your board.
+If Claude stops working after an update of Claude Code, choose it again in Settings.
+
+**If you want Jev to judge (System One):** store the key as `jev.key` in Vault, and add a route in Gateway: host `api.typesafe.ai`, header `Authorization`, value `Bearer {jev.key}`. This has not been tried yet with the published mods.
+Vault 0.1.0 shows "That did not work" when its permission to read `WATANE_VAULT_` variables is off, and it is off after an install. Turn that permission on in Vault's details in the manager; restarting does not help. A repair is being made.
+
 **If you go from mods you built yourself to the published ones:** these are separate mods to watane, each with its own data. The published ones start empty: what you made with your own builds does not move along, and neither do the keys you gave your own Vault. Kept data is there again when you install your own builds again.
 
 **If you made boards, scales, rankings or questions with mods you built yourself, and update those with a newer build of your own:** all of it stays. Then, for each space:
