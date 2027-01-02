@@ -43,7 +43,7 @@ These approvals include everything; you need no "Let it state as you".
 If Claude stops working after an update of Claude Code, choose it again in Settings.
 
 **If you want Jev to judge (System One):** store the key as `jev.key` in Vault, and add a route in Gateway: host `api.typesafe.ai`, header `Authorization`, value `Bearer {jev.key}`. This has not been tried yet with the published mods.
-Vault 0.1.0 shows "That did not work" when its permission to read `WATANE_VAULT_` variables is off, and it is off after an install. Turn that permission on in Vault's details in the manager; restarting does not help. A repair is being made.
+Vault 0.2.0 shows "That did not work" when its permission to read `WATANE_VAULT_` variables is off, and it is off after an install. Turn that permission on in Vault's details in the manager; restarting does not help. A repair is being made.
 
 **If you go from mods you built yourself to the published ones:** these are separate mods to watane, each with its own data. The published ones start empty: what you made with your own builds does not move along, and neither do the keys you gave your own Vault. Kept data is there again when you install your own builds again.
 
