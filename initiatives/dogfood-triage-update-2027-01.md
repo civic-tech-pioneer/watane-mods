@@ -1,6 +1,6 @@
 # First update of the five mods (January 2027)
 
-For a person who has Attitudes, Rating, Ranking, Deliberation or Triage installed. Put together from the five release texts that were approved in review (`design/LOG.md` of each mod); where the two differ, the mod's own text and page decide. Not published yet: publishing is the product owner's step.
+For a person who has Attitudes, Rating, Ranking, Deliberation or Triage installed. Put together from the five release texts that were approved in review (`design/LOG.md` of each mod); where the two differ, the mod's own text and page decide. Published 2027-01-02.
 
 | Mod | From | To |
 |---|---|---|
